@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Vote · 2026 SAA Glory Moment</title>
+  <style>
+    :root{--bg:#0a0e27;--panel:#131838;--card:#1c2347;--gold:#d4af37;--bright:#ffd700;--text:#f5f5f7;--dim:#a8aecb;--border:#2a3160;--green:#2ecc71;--red:#e74c3c}
+    *{box-sizing:border-box}
+    body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;max-width:640px;margin:0 auto;padding:24px 16px 90px;-webkit-font-smoothing:antialiased}
+    .gold{background:linear-gradient(135deg,var(--bright),var(--gold));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+    .card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:22px;text-align:center}
+    .row{display:flex;align-items:center;padding:14px 4px;border-bottom:1px solid var(--border);cursor:pointer;font-size:16px;text-align:left}
+    .row:last-child{border-bottom:none}
+    .row.sel{background:rgba(212,175,55,.12);border-radius:10px;padding-left:12px}
+    .radio{width:20px;height:20px;border:2px solid var(--dim);border-radius:50%;margin-right:14px;flex-shrink:0;position:relative}
+    .row.sel .radio{border-color:var(--gold)}
+    .row.sel .radio:after{content:"";position:absolute;top:4px;left:4px;width:8px;height:8px;background:var(--gold);border-radius:50%}
+    .btn{display:block;padding:15px;border:none;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer;background:linear-gradient(135deg,var(--bright),var(--gold));color:#1a1a1a}
+    .btn:disabled{opacity:.45;cursor:default}
+    #bar{position:fixed;bottom:0;left:0;right:0;background:var(--panel);border-top:1px solid var(--border);padding:14px 16px;display:none;z-index:50}
+    #bar>div{max-width:640px;margin:0 auto;display:flex;gap:12px;align-items:center}
+    #toast{position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-120px);background:var(--green);color:#fff;padding:13px 26px;border-radius:30px;font-weight:600;z-index:100;transition:transform .4s;max-width:90vw;text-align:center}
+  </style>
+</head>
+<body>
+  <div style="text-align:center;margin-bottom:22px">
+    <div style="font-size:11px;letter-spacing:3px;color:var(--gold)">SAA ANNUAL AWARDS</div>
+    <h1 class="gold" style="font-size:29px;margin:6px 0 0">2026 SAA Glory Moment</h1>
+    <p id="sub" style="color:var(--dim);font-size:14px;margin:8px 0 0">Loading live data…</p>
+  </div>
+  <div id="box"></div>
+
+  <div id="bar"><div>
+    <div style="flex:1"><div style="font-size:12px;color:var(--dim)" id="barLabel">No selection</div><div style="font-size:15px;font-weight:600" id="barName">—</div></div>
+    <button id="submit" class="btn" style="width:auto;padding:13px 26px" disabled>Submit Vote</button>
+  </div></div>
+  <div id="toast"></div>
+  <div style="text-align:center;font-size:10px;color:var(--dim);opacity:.45;margin-top:30px;letter-spacing:1px">SAA VOTING · v5-native</div>
+
+<script>
+(function () {
+  "use strict";
+  // ---- Pure native-fetch client. No SDK, no CDN, no localStorage seed. ----
+  var BASE = "https://nqstwgixaiyyquhsmmuc.supabase.co";
+  var KEY = "sb_publishable_t3yeM1bOtAZ2jF2ZNl9lAg_otRowaVT";
+
+  function param(name) {
+    var m = new RegExp("[?&]" + name + "=([^&]*)").exec(location.search);
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+  var AWARD = param("award");
+
+  // stale service worker cleanup
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
+  }
+
+  var box = document.getElementById("box"), sub = document.getElementById("sub");
+  var bar = document.getElementById("bar"), barName = document.getElementById("barName"), barLabel = document.getElementById("barLabel");
+  var submitBtn = document.getElementById("submit"), toast = document.getElementById("toast");
+  var pending = null, awardName = "", candidates = [], winner = null, voted = false;
+
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]; }); }
+  function say(msg, bad) { toast.textContent = msg; toast.style.background = bad ? "var(--red)" : "var(--green)"; toast.style.transform = "translateX(-50%) translateY(0)"; setTimeout(function () { toast.style.transform = "translateX(-50%) translateY(-120px)"; }, 2200); }
+  function voter() { var v = localStorage.getItem("saa_voter_uuid"); if (!v) { v = "v-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8); localStorage.setItem("saa_voter_uuid", v); } return v; }
+  // 204 / empty body is normal for a successful RPC — never force r.json() on it
+  function parse(r) {
+    return r.text().then(function (t) {
+      var j = null;
+      try { j = t ? JSON.parse(t) : null; } catch (e) { j = null; }
+      return { ok: r.ok, body: j };
+    });
+  }
+  function q(path) { return fetch(BASE + path + (path.indexOf("?") >= 0 ? "&" : "?") + "apikey=" + KEY).then(parse).then(function (x) { return { ok: x.ok, data: x.body }; }); }
+
+  function errorPage(title, detail) {
+    box.innerHTML = '<div class="card" style="padding:36px"><div style="font-size:32px">⚠️</div><div style="margin-top:10px;font-weight:600">' + esc(title) + '</div><div style="font-size:12px;color:var(--dim);margin-top:8px">' + esc(detail) + '</div><button id="retryBtn" class="btn" style="display:block;margin:16px auto 0;width:auto;padding:12px 28px">Retry</button><div style="font-size:12px;color:var(--dim);margin-top:14px;line-height:1.6">In WeChat: tap <b>···</b> (top right) → <b>Open in Browser</b>.</div></div>';
+    document.getElementById("retryBtn").addEventListener("click", load);
+  }
+
+  function render() {
+    if (winner) {
+      sub.textContent = "Voting closed";
+      box.innerHTML = '<div class="card" style="padding:40px"><div style="font-size:44px">🏆</div><div style="font-size:12px;color:var(--gold);letter-spacing:3px;margin-top:8px">VOTING CLOSED · WINNER</div><div class="gold" style="font-size:24px;font-weight:800;margin-top:8px">' + esc(winner.candidate_name) + '</div><div style="font-size:13px;color:var(--dim);margin-top:6px">' + winner.votes + ' votes</div></div>';
+      return;
+    }
+    if (voted) {
+      sub.textContent = "Vote recorded";
+      box.innerHTML = '<div class="card" style="padding:40px"><div style="font-size:44px">✓</div><div style="font-size:20px;font-weight:600;color:var(--green);margin-top:8px">Thank you for voting!</div><div style="font-size:13px;color:var(--dim);margin-top:8px">Your vote for ' + esc(awardName) + ' has been recorded.</div></div>';
+      return;
+    }
+    sub.innerHTML = "Pick one name, then tap <b>Submit Vote</b>";
+    var html = '<div class="card" style="text-align:left"><div style="font-size:16px;font-weight:700;margin-bottom:6px">' + esc(awardName) + '</div><div style="font-size:12px;color:var(--dim);margin-bottom:10px">' + candidates.length + ' candidates</div>';
+    for (var i = 0; i < candidates.length; i++) {
+      html += '<div class="row" data-id="' + esc(candidates[i].id) + '"><div class="radio"></div><div style="flex:1">' + esc(candidates[i].name) + '</div></div>';
+    }
+    html += "</div>";
+    box.innerHTML = html;
+    var rows = box.querySelectorAll(".row");
+    for (var k = 0; k < rows.length; k++) {
+      rows[k].addEventListener("click", function () {
+        for (var x = 0; x < rows.length; x++) rows[x].classList.remove("sel");
+        this.classList.add("sel");
+        pending = { id: this.getAttribute("data-id"), name: this.textContent.replace(/^\s+|\s+$/g, "") };
+        barName.textContent = pending.name;
+        barLabel.textContent = "Voting for · " + awardName;
+        submitBtn.disabled = false;
+        bar.style.display = "block";
+      });
+    }
+  }
+
+  // secondary requests (winner / my-vote) must never block the candidate list
+  function safeGet(path) { return q(path)["catch"](function () { return { ok: true, data: [] }; }); }
+
+  function load(retries) {
+    retries = retries || 0;
+    if (!AWARD) { box.innerHTML = '<div class="card" style="padding:36px;color:var(--dim)">Please scan the QR code for an award.</div>'; return; }
+    sub.textContent = "Loading live data…";
+    var a = "/rest/v1/awards?select=id,name&id=eq." + encodeURIComponent(AWARD);
+    var c = "/rest/v1/candidates?select=id,name,votes&award_id=eq." + encodeURIComponent(AWARD) + "&order=id.asc";
+    var w = "/rest/v1/winners?select=candidate_name,votes&award_id=eq." + encodeURIComponent(AWARD);
+    var v = "/rest/v1/votes?select=id&award_id=eq." + encodeURIComponent(AWARD) + "&voter=eq." + encodeURIComponent(voter());
+    // Retry silently on flaky mobile networks — no scary error popup on a transient blip
+    function retry() { if (retries < 3) { setTimeout(function () { load(retries + 1); }, 700); return true; } return false; }
+    Promise.all([q(a), q(c), safeGet(w), safeGet(v)]).then(function (r) {
+      if (!r[0].ok || !r[1].ok || !r[0].data || !r[1].data) {
+        if (retry()) return;
+        var msg = (r[0].data && r[0].data.message) || (r[1].data && r[1].data.message) || "request failed";
+        sub.textContent = "Connection issue";
+        errorPage("Could not load candidates", msg);
+        return;
+      }
+      if (!r[0].data.length) { box.innerHTML = '<div class="card" style="padding:36px;color:var(--dim)">Award not found.</div>'; return; }
+      awardName = r[0].data[0].name;
+      document.title = "Vote · " + awardName;
+      candidates = r[1].data || [];
+      winner = (r[2].data && r[2].data[0]) || null;
+      voted = !!(r[3].data && r[3].data.length);
+      toast.style.transform = "translateX(-50%) translateY(-120px)"; // clear any stale error toast
+      sub.textContent = "";
+      render();
+    })["catch"](function (e) {
+      if (retry()) return;
+      sub.textContent = "Connection issue";
+      errorPage("Could not load candidates", String((e && e.message) || "network error"));
+    });
+  }
+
+  // Submit, then CONFIRM against the votes table. Never trust the RPC body
+  // (PostgREST returns an empty 204 on success — parsing it used to raise a false error).
+  function confirmVote(attempts) {
+    attempts = attempts || 0;
+    var p = "/rest/v1/votes?select=id&award_id=eq." + encodeURIComponent(AWARD) + "&voter=eq." + encodeURIComponent(voter());
+    q(p).then(function (r) {
+      if (r.ok && r.data && r.data.length) {
+        say("✓ Vote submitted!");
+        voted = true; pending = null; bar.style.display = "none"; render(); return;
+      }
+      if (attempts < 3) { setTimeout(function () { confirmVote(attempts + 1); }, 600); return; }
+      q("/rest/v1/winners?select=candidate_name&award_id=eq." + encodeURIComponent(AWARD)).then(function (w) {
+        if (w.ok && w.data && w.data.length) { say("🔒 Results are locked", true); load(); }
+        else { say("⚠ Please tap Submit again", true); submitBtn.disabled = false; }
+      })["catch"](function () { say("⚠ Please tap Submit again", true); submitBtn.disabled = false; });
+    })["catch"](function () {
+      if (attempts < 3) { setTimeout(function () { confirmVote(attempts + 1); }, 600); return; }
+      say("⚠ Please tap Submit again", true); submitBtn.disabled = false;
+    });
+  }
+
+  submitBtn.addEventListener("click", function () {
+    if (!pending) return;
+    submitBtn.disabled = true;
+    fetch(BASE + "/rest/v1/rpc/vote_for?apikey=" + KEY, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ p_award_id: AWARD, p_candidate_id: pending.id, p_voter: voter() })
+    }).then(function () { confirmVote(); })["catch"](function () { confirmVote(); });
+  });
+
+  load();
+})();
+</script>
+</body>
+</html>
