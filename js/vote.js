@@ -1,23 +1,76 @@
 // ============================================================
 // Vote page logic
+// Two modes:
+//   1. Full mode   → vote.html              (all awards, for testing)
+//   2. Single mode → vote.html?award=<id>   (scanned QR, one award only)
 // ============================================================
 
 (function () {
+  const params = new URLSearchParams(window.location.search);
+  const singleAwardId = params.get("award");
+
   const listEl = document.getElementById("awardList");
   const submitBar = document.getElementById("submitBar");
   const submitBtn = document.getElementById("submitBtn");
   const submitName = document.getElementById("submitName");
   const submitLabel = document.getElementById("submitLabel");
   const progressText = document.getElementById("progressText");
+  const progressBox = document.getElementById("progress");
   const toast = document.getElementById("toast");
+  const titleH1 = document.querySelector("h1");
+  const titleP = document.querySelector("p");
 
-  // pending selection: { awardId, candidateId, candidateName }
   let pending = null;
 
   function render() {
     const awards = SAAStore.getAwards();
     const voted = SAAStore.votedAwards();
     listEl.innerHTML = "";
+
+    // ---------- Single-award mode (QR scan) ----------
+    if (singleAwardId) {
+      progressBox.style.display = "none";
+      const award = awards.find((a) => a.id === singleAwardId);
+      if (!award) {
+        listEl.innerHTML = '<div class="card" style="text-align:center; color:var(--text-dim);">Award not found.</div>';
+        return;
+      }
+      document.title = "Vote · " + award.name;
+      if (titleH1) titleH1.textContent = award.name;
+      if (titleP) titleP.innerHTML = "Pick one name below, then tap <b>Submit Vote</b>.";
+
+      if (voted.includes(singleAwardId)) {
+        listEl.innerHTML = `<div class="card" style="text-align:center; padding:40px;">
+          <div style="font-size:44px; margin-bottom:12px;">✓</div>
+          <div style="font-size:20px; font-weight:600; color:var(--green);">Thank you for voting!</div>
+          <div style="font-size:14px; margin-top:8px; color:var(--text-dim);">Your vote for ${escapeHtml(award.name)} has been recorded.</div>
+        </div>`;
+        return;
+      }
+
+      const item = document.createElement("div");
+      item.className = "award-item";
+      const head = document.createElement("div");
+      head.className = "award-header";
+      head.style.cursor = "default";
+      head.innerHTML = `<span style="font-size:16px; font-weight:700;">${escapeHtml(award.name)}</span><span style="color:var(--text-dim); font-size:12px;">${award.candidates.length} candidates</span>`;
+      item.appendChild(head);
+      award.candidates.forEach((c) => {
+        const row = document.createElement("div");
+        row.className = "candidate-row";
+        row.dataset.candidateId = c.id;
+        row.innerHTML = `<div class="candidate-radio"></div><div style="flex:1; font-size:16px;">${escapeHtml(c.name)}</div>`;
+        row.addEventListener("click", () => selectCandidate(award.id, c.id, c.name, item));
+        item.appendChild(row);
+      });
+      listEl.appendChild(item);
+      return;
+    }
+
+    // ---------- Full mode (all awards) ----------
+    progressBox.style.display = "flex";
+    if (titleH1) titleH1.textContent = "2026 SAA Glory Moment";
+    if (titleP) titleP.textContent = "Cast one vote per award. Tap an award to expand, pick a name, then submit.";
 
     awards.forEach((award, idx) => {
       const isVoted = voted.includes(award.id);
@@ -44,7 +97,6 @@
       body.style.display = "none";
 
       if (isVoted) {
-        // show thank-you state
         body.innerHTML = `<div style="padding:24px; text-align:center; color:var(--text-dim);">
           <div style="font-size:28px; margin-bottom:8px;">✓</div>
           <div style="font-weight:600; color:var(--green);">Thank you for voting!</div>
@@ -55,20 +107,14 @@
           const row = document.createElement("div");
           row.className = "candidate-row";
           row.dataset.candidateId = c.id;
-          row.innerHTML = `
-            <div class="candidate-radio"></div>
-            <div style="flex:1; font-size:15px;">${escapeHtml(c.name)}</div>
-          `;
-          row.addEventListener("click", function () {
-            selectCandidate(award.id, c.id, c.name, item);
-          });
+          row.innerHTML = `<div class="candidate-radio"></div><div style="flex:1; font-size:15px;">${escapeHtml(c.name)}</div>`;
+          row.addEventListener("click", () => selectCandidate(award.id, c.id, c.name, item));
           body.appendChild(row);
         });
       }
 
-      header.addEventListener("click", function () {
+      header.addEventListener("click", () => {
         const open = body.style.display !== "none";
-        // collapse all
         document.querySelectorAll(".award-body").forEach((b) => (b.style.display = "none"));
         document.querySelectorAll(".chevron").forEach((c) => (c.style.transform = "rotate(0deg)"));
         if (!open) {
@@ -87,13 +133,9 @@
 
   function selectCandidate(awardId, candidateId, candidateName, itemEl) {
     pending = { awardId, candidateId, candidateName };
-
-    // clear previous selection within this item
     itemEl.querySelectorAll(".candidate-row").forEach((r) => r.classList.remove("selected"));
     const row = itemEl.querySelector('[data-candidate-id="' + candidateId + '"]');
     if (row) row.classList.add("selected");
-
-    // show submit bar
     submitBar.style.display = "block";
     submitName.textContent = candidateName;
     const award = SAAStore.getAward(awardId);
@@ -119,9 +161,7 @@
     toast.textContent = msg;
     toast.style.background = isError ? "var(--red)" : "var(--green)";
     toast.style.transform = "translateX(-50%) translateY(0)";
-    setTimeout(() => {
-      toast.style.transform = "translateX(-50%) translateY(-100px)";
-    }, 2200);
+    setTimeout(() => (toast.style.transform = "translateX(-50%) translateY(-100px)"), 2200);
   }
 
   function updateProgress() {
@@ -135,9 +175,6 @@
   }
 
   submitBtn.addEventListener("click", submitVote);
-
-  // Re-render when data changes (e.g. admin renamed an award)
   window.addEventListener("saa:datachange", render);
-
   render();
 })();

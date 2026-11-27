@@ -1,111 +1,109 @@
 // ============================================================
-// 2026 SAA Glory Moment - Default Data
-// 9 awards, each with sample candidates (max 32 per award)
-// Edit award names & candidates in admin.html
+// Default seed data — 9 awards + sample candidates
+// Edit award names / candidates later in admin.html.
+// Award IDs are stable slugs (used in vote URLs & QR codes).
 // ============================================================
 
 const DEFAULT_DATA = {
   eventTitle: "2026 SAA Glory Moment",
   awards: [
     {
-      id: "new-mgmt-welcome",
+      id: "new-management-welcome",
       name: "New Management Welcome Award",
       candidates: [
-        { id: "nmw-1", name: "Jason Li", votes: 14 },
-        { id: "nmw-2", name: "Sarah Wong", votes: 9 },
-        { id: "nmw-3", name: "Michael Chan", votes: 7 },
-        { id: "nmw-4", name: "Emily Lau", votes: 5 },
-        { id: "nmw-5", name: "David Cheung", votes: 3 },
-        { id: "nmw-6", name: "Pinky Tsui", votes: 2 }
+        { id: "nmw-1", name: "Alice Chen", votes: 12 },
+        { id: "nmw-2", name: "Bob Wang", votes: 8 },
+        { id: "nmw-3", name: "Carol Liu", votes: 5 },
+        { id: "nmw-4", name: "David Zhang", votes: 3 },
+        { id: "nmw-5", name: "Emma Wong", votes: 1 }
       ]
     },
     {
-      id: "sales-growth",
+      id: "sales-growth-excellence",
       name: "Sales Growth Excellence Award",
       candidates: [
-        { id: "sg-1", name: "Alex Fung", votes: 11 },
-        { id: "sg-2", name: "Vivian Tang", votes: 10 },
-        { id: "sg-3", name: "Ken Ma", votes: 8 },
-        { id: "sg-4", name: "Cathy Ho", votes: 4 },
-        { id: "sg-5", name: "Steven Yim", votes: 3 },
-        { id: "sg-6", name: "Jenny Chow", votes: 1 }
+        { id: "sge-1", name: "Frank Lee", votes: 15 },
+        { id: "sge-2", name: "Grace Tang", votes: 9 },
+        { id: "sge-3", name: "Henry Ma", votes: 6 },
+        { id: "sge-4", name: "Iris Zhou", votes: 2 },
+        { id: "sge-5", name: "Jack Chen", votes: 1 }
       ]
     },
     {
-      id: "ops-excellence",
+      id: "operational-excellence",
       name: "Operational Excellence Award",
       candidates: [
-        { id: "oe-1", name: "Bobby Ng", votes: 13 },
-        { id: "oe-2", name: "Amy Lam", votes: 11 },
-        { id: "oe-3", name: "Frankie Poon", votes: 6 },
-        { id: "oe-4", name: "Grace Siu", votes: 4 },
-        { id: "oe-5", name: "Henry Kwok", votes: 2 }
+        { id: "ope-1", name: "Karen Wong", votes: 10 },
+        { id: "ope-2", name: "Leo Liu", votes: 7 },
+        { id: "ope-3", name: "Mia Zhang", votes: 4 },
+        { id: "ope-4", name: "Noah Chen", votes: 2 },
+        { id: "ope-5", name: "Olivia Ma", votes: 1 }
       ]
     },
     {
-      id: "innovation",
+      id: "innovation-excellence",
       name: "Innovation Excellence Award",
       candidates: [
-        { id: "in-1", name: "Oscar Yeung", votes: 15 },
-        { id: "in-2", name: "Wendy Choi", votes: 8 },
-        { id: "in-3", name: "Philip Sun", votes: 6 },
-        { id: "in-4", name: "Nancy Au", votes: 4 },
-        { id: "in-5", name: "Terence Wu", votes: 2 }
+        { id: "inv-1", name: "Paul Tang", votes: 11 },
+        { id: "inv-2", name: "Quinn Lee", votes: 6 },
+        { id: "inv-3", name: "Ruby Wang", votes: 5 },
+        { id: "inv-4", name: "Sam Zhou", votes: 3 },
+        { id: "inv-5", name: "Tom Chen", votes: 0 }
       ]
     },
     {
-      id: "leadership",
+      id: "leadership-excellence",
       name: "Leadership Excellence Award",
       candidates: [
-        { id: "ld-1", name: "Raymond Tse", votes: 12 },
-        { id: "ld-2", name: "Queenie Lai", votes: 9 },
-        { id: "ld-3", name: "Vincent Yau", votes: 7 },
-        { id: "ld-4", name: "Ursula Pang", votes: 3 },
-        { id: "ld-5", name: "Tommy Cheng", votes: 2 }
+        { id: "led-1", name: "Uma Liu", votes: 14 },
+        { id: "led-2", name: "Victor Ma", votes: 8 },
+        { id: "led-3", name: "Wendy Zhang", votes: 5 },
+        { id: "led-4", name: "Xavier Chen", votes: 2 },
+        { id: "led-5", name: "Yuki Wong", votes: 1 }
       ]
     },
     {
       id: "cost-improvement",
       name: "Outstanding Cost Improvement Award",
       candidates: [
-        { id: "ci-1", name: "Ivan Hui", votes: 10 },
-        { id: "ci-2", name: "Doris Kan", votes: 8 },
-        { id: "ci-3", name: "Eric Lo", votes: 7 },
-        { id: "ci-4", name: "Fiona Mak", votes: 5 },
-        { id: "ci-5", name: "Gary Tso", votes: 2 }
+        { id: "cos-1", name: "Aaron Lee", votes: 9 },
+        { id: "cos-2", name: "Bella Tang", votes: 7 },
+        { id: "cos-3", name: "Charles Wang", votes: 4 },
+        { id: "cos-4", name: "Diana Zhou", votes: 2 },
+        { id: "cos-5", name: "Evan Chen", votes: 1 }
       ]
     },
     {
-      id: "support",
+      id: "outstanding-support",
       name: "Outstanding Support Award",
       candidates: [
-        { id: "sp-1", name: "Helen Woo", votes: 16 },
-        { id: "sp-2", name: "Iris Tong", votes: 9 },
-        { id: "sp-3", name: "Jacky Wong", votes: 6 },
-        { id: "sp-4", name: "Kelly Yu", votes: 4 },
-        { id: "sp-5", name: "Leo Fong", votes: 2 }
+        { id: "sup-1", name: "Fiona Liu", votes: 13 },
+        { id: "sup-2", name: "George Ma", votes: 8 },
+        { id: "sup-3", name: "Helen Zhang", votes: 5 },
+        { id: "sup-4", name: "Ivan Chen", votes: 3 },
+        { id: "sup-5", name: "Julia Wong", votes: 1 }
       ]
     },
     {
       id: "continuous-improvement",
       name: "Continuous Improvement Award",
       candidates: [
-        { id: "cm-1", name: "Mandy Chiu", votes: 11 },
-        { id: "cm-2", name: "Nathan Kwan", votes: 10 },
-        { id: "cm-3", name: "Olivia Tam", votes: 7 },
-        { id: "cm-4", name: "Peter Lam", votes: 4 },
-        { id: "cm-5", name: "Quentin Lok", votes: 2 }
+        { id: "ci-1", name: "Kevin Lee", votes: 10 },
+        { id: "ci-2", name: "Lily Tang", votes: 7 },
+        { id: "ci-3", name: "Mike Wang", votes: 4 },
+        { id: "ci-4", name: "Nancy Zhou", votes: 2 },
+        { id: "ci-5", name: "Oscar Chen", votes: 1 }
       ]
     },
     {
       id: "best-presenter",
       name: "Best Presenter Award",
       candidates: [
-        { id: "bp-1", name: "Rita Sung", votes: 13 },
-        { id: "bp-2", name: "Samuel Ting", votes: 11 },
-        { id: "bp-3", name: "Tina Yip", votes: 8 },
-        { id: "bp-4", name: "Victor Heung", votes: 5 },
-        { id: "bp-5", name: "Wilson Choi", votes: 2 }
+        { id: "bp-1", name: "Peter Liu", votes: 12 },
+        { id: "bp-2", name: "Quinn Ma", votes: 9 },
+        { id: "bp-3", name: "Rachel Zhang", votes: 6 },
+        { id: "bp-4", name: "Steven Chen", votes: 3 },
+        { id: "bp-5", name: "Tina Wong", votes: 1 }
       ]
     }
   ]

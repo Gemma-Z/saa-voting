@@ -5,6 +5,7 @@
 (function () {
   const listEl = document.getElementById("awardList");
   const toast = document.getElementById("toast");
+  const VOTE_BASE = typeof saaVoteBase === "function" ? saaVoteBase() : location.origin + location.pathname.replace(/admin\.html$/, "") + "vote.html?award=";
 
   function showToast(msg, isError) {
     toast.textContent = msg;
@@ -20,6 +21,7 @@
     awards.forEach((award, idx) => {
       const total = award.candidates.reduce((s, c) => s + (c.votes || 0), 0);
       const top = [...award.candidates].sort((a, b) => (b.votes || 0) - (a.votes || 0))[0];
+      const voteUrl = VOTE_BASE + award.id;
 
       const wrap = document.createElement("div");
       wrap.className = "card";
@@ -50,6 +52,24 @@
         <div style="display:flex; gap:8px; margin-top:12px;">
           <input class="input-field new-cand-name" data-award-id="${award.id}" placeholder="Add candidate name…" style="flex:1;" />
           <button class="btn btn-gold btn-sm add-cand-btn" data-award-id="${award.id}">+ Add</button>
+          <button class="btn btn-ghost btn-sm bulk-btn" data-award-id="${award.id}">📋 Bulk</button>
+        </div>
+
+        <div class="bulk-area" data-award-id="${award.id}" style="display:none; margin-top:10px; background:var(--bg-deep); border:1px solid var(--border); border-radius:10px; padding:12px;">
+          <div style="font-size:11px; color:var(--text-dim); margin-bottom:6px;">Paste names — one per line, or separated by comma / 顿号</div>
+          <textarea class="input-field bulk-text" data-award-id="${award.id}" placeholder="Alice Chen&#10;Bob Wang&#10;Carol Liu&#10;David Zhang" style="width:100%; height:110px; resize:vertical; font-family:inherit; font-size:13px;"></textarea>
+          <div style="display:flex; gap:8px; margin-top:8px;">
+            <button class="btn btn-gold btn-sm bulk-import-btn" data-award-id="${award.id}">Import</button>
+            <button class="btn btn-ghost btn-sm bulk-cancel-btn" data-award-id="${award.id}">Cancel</button>
+          </div>
+        </div>
+
+        <div style="margin-top:16px; display:flex; gap:14px; align-items:center; background:var(--bg-deep); border:1px solid var(--border); border-radius:12px; padding:12px;">
+          <div id="qr-${award.id}" style="background:#fff; padding:8px; border-radius:8px; flex-shrink:0;"></div>
+          <div style="flex:1; min-width:0;">
+            <div style="font-size:11px; color:var(--text-dim); letter-spacing:1px;">VOTE QR · scan = this award only</div>
+            <a href="${voteUrl}" target="_blank" style="color:var(--gold); font-size:11px; word-break:break-all; display:block; margin-top:4px;">${voteUrl}</a>
+          </div>
         </div>
       `;
 
@@ -65,6 +85,9 @@
         `;
         candList.appendChild(row);
       });
+
+      // render QR code for this award
+      new QRCode(wrap.querySelector("#qr-" + award.id), { text: voteUrl, width: 120, height: 120, colorDark: "#0a0e27", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
 
       listEl.appendChild(wrap);
     });
@@ -139,6 +162,33 @@
         if (!confirm("Delete this candidate?")) return;
         SAAStore.removeCandidate(btn.dataset.awardId, btn.dataset.candId);
         showToast("✓ Candidate deleted");
+        render();
+      });
+    });
+
+    // Bulk import toggle + import
+    document.querySelectorAll(".bulk-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.awardId;
+        const area = document.querySelector('.bulk-area[data-award-id="' + id + '"]');
+        area.style.display = area.style.display === "none" ? "block" : "none";
+      });
+    });
+    document.querySelectorAll(".bulk-cancel-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelector('.bulk-area[data-award-id="' + btn.dataset.awardId + '"]').style.display = "none";
+      });
+    });
+    document.querySelectorAll(".bulk-import-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const id = btn.dataset.awardId;
+        const ta = document.querySelector('.bulk-text[data-award-id="' + id + '"]');
+        const names = ta.value.split(/[\n,，、;；\t]+/).map((s) => s.trim()).filter(Boolean);
+        if (!names.length) return showToast("⚠ Paste some names first", true);
+        let added = 0, skipped = 0;
+        names.forEach((n) => { if (SAAStore.addCandidate(id, n)) added++; else skipped++; });
+        ta.value = "";
+        showToast("✓ Added " + added + (skipped ? " · skipped " + skipped + " (max 32)" : ""));
         render();
       });
     });
