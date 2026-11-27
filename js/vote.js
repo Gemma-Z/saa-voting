@@ -39,6 +39,25 @@
       if (titleH1) titleH1.textContent = award.name;
       if (titleP) titleP.innerHTML = "Pick one name below, then tap <b>Submit Vote</b>.";
 
+      const winner = SAAStore.getWinner ? SAAStore.getWinner(singleAwardId) : null;
+      const closed = award.cutoffAt && new Date(award.cutoffAt) < new Date();
+      if (winner) {
+        listEl.innerHTML = `<div class="card" style="text-align:center; padding:40px;">
+          <div style="font-size:44px; margin-bottom:12px;">🏆</div>
+          <div style="font-size:12px; color:var(--gold); letter-spacing:3px;">VOTING CLOSED · WINNER</div>
+          <div class="gold-text" style="font-size:24px; font-weight:800; margin-top:8px;">${escapeHtml(winner.candidateName)}</div>
+          <div style="font-size:13px; margin-top:6px; color:var(--text-dim);">${winner.votes} votes</div>
+        </div>`;
+        return;
+      }
+      if (closed) {
+        listEl.innerHTML = `<div class="card" style="text-align:center; padding:40px;">
+          <div style="font-size:40px; margin-bottom:12px;">⏱</div>
+          <div style="font-size:18px; font-weight:600; color:var(--gold-soft);">Voting is closed</div>
+          <div style="font-size:13px; margin-top:6px; color:var(--text-dim);">Voting for ${escapeHtml(award.name)} has ended.</div>
+        </div>`;
+        return;
+      }
       if (voted.includes(singleAwardId)) {
         listEl.innerHTML = `<div class="card" style="text-align:center; padding:40px;">
           <div style="font-size:44px; margin-bottom:12px;">✓</div>
@@ -146,14 +165,20 @@
 
   function submitVote() {
     if (!pending) return;
-    const ok = SAAStore.vote(pending.awardId, pending.candidateId);
-    if (ok) {
+    const r = SAAStore.vote(pending.awardId, pending.candidateId);
+    if (r === "ok") {
       showToast("✓ Vote submitted!");
       pending = null;
       submitBar.style.display = "none";
       render();
+    } else if (r === "voted") {
+      showToast("⚠ You've already voted for this award", true);
+    } else if (r === "closed") {
+      showToast("⏱ Voting is closed for this award", true);
+    } else if (r === "locked") {
+      showToast("🔒 Results are locked", true);
     } else {
-      showToast("⚠ Already voted for this award", true);
+      showToast("⚠ Could not submit, try again", true);
     }
   }
 

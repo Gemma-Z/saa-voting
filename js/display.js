@@ -1,8 +1,7 @@
 // ============================================================
-// Big screen logic — single fixed layout (per Gemma's screenshot):
-// bar chart + Top 3 leaderboard + vote QR bottom-right.
-// Switch awards with ‹/› buttons or ←/→ keys. No view switching.
-// Right-top counter = live votes for the CURRENT award.
+// Big screen logic v2 — single fixed layout:
+// bar chart + Top 3 + vote QR (bottom-right) + winner banner.
+// No demo/mock. Fullscreen API. Cutoff + locked-aware.
 // ============================================================
 
 (function () {
@@ -15,18 +14,19 @@
   const dotsEl = document.getElementById("dots");
   const qrcodeEl = document.getElementById("qrcode");
   const qrAwardName = document.getElementById("qrAwardName");
-  const demoBtn = document.getElementById("demoBtn");
+  const qrCard = document.getElementById("qrCard");
   const prevBtn = document.getElementById("prevBtn");
   const nextBtn = document.getElementById("nextBtn");
+  const fsBtn = document.getElementById("fullscreenBtn");
+  const statusEl = document.getElementById("statusBanner");
+  const winnerEl = document.getElementById("winnerBanner");
 
-  const COLORS = ["#ffd700", "#c0c0c0", "#cd7f32"]; // gold, silver, bronze
+  const COLORS = ["#ffd700", "#c0c0c0", "#cd7f32"];
   const COLOR_BG = ["rgba(255,215,0,0.22)", "rgba(192,192,192,0.20)", "rgba(205,127,50,0.22)"];
 
   let awards = [];
   let current = 0;
   let chart = null;
-  let demoOn = true;
-  let demoTimer = null;
 
   function buildChart() {
     chart = new Chart(ctx, {
@@ -37,10 +37,7 @@
         responsive: true,
         maintainAspectRatio: false,
         animation: { duration: 600, easing: "easeOutQuart" },
-        plugins: {
-          legend: { display: false },
-          tooltip: { enabled: true, callbacks: { label: (c) => c.parsed.x + " votes" } }
-        },
+        plugins: { legend: { display: false }, tooltip: { enabled: true, callbacks: { label: (c) => c.parsed.x + " votes" } } },
         scales: {
           x: { beginAtZero: true, ticks: { color: "#a8aecb", font: { size: 15, weight: "700" } }, grid: { color: "rgba(255,255,255,0.06)" } },
           y: { ticks: { color: "#f5f5f7", font: { size: 19, weight: "600" } }, grid: { display: false } }
@@ -49,9 +46,8 @@
     });
   }
 
-  function refreshData() {
-    awards = SAAStore.getAwards();
-  }
+  function refreshData() { awards = SAAStore.getAwards(); }
+  function isClosed(award) { return award.cutoffAt && new Date(award.cutoffAt) < new Date(); }
 
   function showAward(idx) {
     refreshData();
@@ -62,24 +58,38 @@
     awardNameEl.textContent = award.name;
     awardIdxEl.textContent = String(current + 1).padStart(2, "0") + " / " + String(awards.length).padStart(2, "0");
 
-    const top = [...award.candidates]
-      .map((c) => ({ id: c.id, name: c.name, votes: c.votes || 0 }))
-      .sort((a, b) => b.votes - a.votes)
-      .slice(0, 3);
+    const winner = SAAStore.getWinner ? SAAStore.getWinner(award.id) : null;
+    const closed = isClosed(award);
 
-    // chart: top 3, padded so layout is stable
-    const labels = [], data = [], bg = [], border = [];
-    for (let i = 0; i < 3; i++) {
-      const c = top[i] || { name: "—", votes: 0 };
-      labels.push(c.name); data.push(c.votes); bg.push(COLOR_BG[i]); border.push(COLORS[i]);
+    // status / winner banners
+    if (winner) {
+      winnerEl.style.display = "flex";
+      statusEl.style.display = "none";
+      winnerEl.innerHTML = `<div style="font-size:40px;">🏆</div><div><div style="font-size:12px;letter-spacing:4px;color:var(--gold);">WINNER</div><div class="gold-text" style="font-size:28px;font-weight:800;line-height:1.2;">${escapeHtml(winner.candidateName)}</div><div style="font-size:13px;color:var(--text-dim);">${winner.votes} votes</div></div>`;
+      qrCard.style.opacity = "0.25";
+      qrAwardName.textContent = "Voting closed";
+    } else if (closed) {
+      winnerEl.style.display = "none";
+      statusEl.style.display = "block";
+      qrCard.style.opacity = "0.25";
+      qrAwardName.textContent = "Voting closed";
+    } else {
+      winnerEl.style.display = "none";
+      statusEl.style.display = "none";
+      qrCard.style.opacity = "1";
+      renderQR(award);
     }
+
+    // chart + podium (always)
+    const top = [...award.candidates].map((c) => ({ id: c.id, name: c.name, votes: c.votes || 0 })).sort((a, b) => b.votes - a.votes).slice(0, 3);
+    const labels = [], data = [], bg = [], border = [];
+    for (let i = 0; i < 3; i++) { const c = top[i] || { name: "—", votes: 0 }; labels.push(c.name); data.push(c.votes); bg.push(COLOR_BG[i]); border.push(COLORS[i]); }
     chart.data.labels = labels;
     chart.data.datasets[0].data = data;
     chart.data.datasets[0].backgroundColor = bg;
     chart.data.datasets[0].borderColor = border;
     chart.update();
 
-    // podium
     podiumEl.innerHTML = "";
     top.forEach((c, i) => {
       const cls = i === 0 ? "podium-1" : i === 1 ? "podium-2" : "podium-3";
@@ -91,9 +101,6 @@
       podiumEl.appendChild(row);
     });
 
-    // QR bottom-right — always reflects the CURRENT award
-    renderQR(award);
-
     const nextIdx = (current + 1) % awards.length;
     nextAwardEl.textContent = awards[nextIdx].name;
     renderDots();
@@ -104,12 +111,7 @@
     qrcodeEl.innerHTML = "";
     if (!award) return;
     qrAwardName.textContent = award.name;
-    new QRCode(qrcodeEl, {
-      text: saaVoteBase() + award.id,
-      width: 128, height: 128,
-      colorDark: "#0a0e27", colorLight: "#ffffff",
-      correctLevel: QRCode.CorrectLevel.M
-    });
+    new QRCode(qrcodeEl, { text: saaVoteBase() + award.id, width: 128, height: 128, colorDark: "#0a0e27", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
   }
 
   function renderDots() {
@@ -121,57 +123,33 @@
     });
   }
 
-  // Right-top counter = live votes for the CURRENT award
   function updateTotal() {
     const award = awards[current];
     if (!award) { totalVotesEl.textContent = "0"; return; }
-    const total = award.candidates.reduce((s, c) => s + (c.votes || 0), 0);
-    totalVotesEl.textContent = total;
+    totalVotesEl.textContent = award.candidates.reduce((s, c) => s + (c.votes || 0), 0);
   }
 
-  // Demo feed: adds a vote to the CURRENT award every few seconds
-  // so the chart visibly moves during preview. Turn OFF in production.
-  function startDemo() {
-    stopDemo();
-    if (!demoOn) return;
-    demoTimer = setInterval(() => {
-      refreshData();
-      const award = awards[current];
-      if (!award || !award.candidates.length) return;
-      const cand = award.candidates[Math.floor(Math.random() * award.candidates.length)];
-      if (typeof SAA_CONFIG !== "undefined" && SAA_CONFIG.SUPABASE_URL && SAA_CONFIG.SUPABASE_KEY) {
-        // cloud mode: visual-only bump — never write demo votes to the real DB
-        cand.votes = (cand.votes || 0) + 1;
-      } else {
-        SAAStore.vote(award.id, cand.id, "demo-voter");
-      }
-      showAward(current);
-    }, 2800);
-  }
-  function stopDemo() { if (demoTimer) clearInterval(demoTimer); }
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
+  // Fullscreen
+  fsBtn.addEventListener("click", () => {
+    if (!document.fullscreenElement) { document.documentElement.requestFullscreen().catch(() => {}); }
+    else { document.exitFullscreen(); }
+  });
+  document.addEventListener("fullscreenchange", () => {
+    fsBtn.textContent = document.fullscreenElement ? "⤢ Exit Full" : "⤢ Fullscreen";
+  });
 
-  // ---- controls ----
   prevBtn.addEventListener("click", () => showAward(current - 1));
   nextBtn.addEventListener("click", () => showAward(current + 1));
   document.addEventListener("keydown", (e) => {
     if (e.key === "ArrowLeft") showAward(current - 1);
     if (e.key === "ArrowRight") showAward(current + 1);
-  });
-  demoBtn.addEventListener("click", () => {
-    demoOn = !demoOn;
-    demoBtn.textContent = "Demo: " + (demoOn ? "ON" : "OFF");
-    if (demoOn) startDemo(); else stopDemo();
+    if (e.key === "f" || e.key === "F") { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); }
   });
 
-  // live update from real votes in other tabs / phones
   window.addEventListener("saa:datachange", () => showAward(current));
 
-  // init
   buildChart();
   showAward(0);
-  startDemo();
 })();

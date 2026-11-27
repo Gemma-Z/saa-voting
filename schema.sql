@@ -1,16 +1,19 @@
 -- ============================================================
--- 2026 SAA Glory Moment · Supabase schema (IDEMPOTENT — safe to re-run)
--- Run in Supabase: SQL Editor → New query → paste → Run
+-- 2026 SAA Glory Moment · Supabase schema (IDEMPOTENT v2)
+-- Adds: cutoff_at, winners table, lock_award RPC, time-checked voting
+-- Safe to re-run. Run in Supabase SQL Editor.
 -- ============================================================
 
--- Awards
+-- Awards (cutoff_at = voting deadline; null = open)
 create table if not exists awards (
   id text primary key,
   name text not null,
-  pos int default 0
+  pos int default 0,
+  cutoff_at timestamptz
 );
+alter table awards add column if not exists cutoff_at timestamptz;
 
--- Candidates (votes counter denormalised for fast reads)
+-- Candidates
 create table if not exists candidates (
   id text primary key,
   award_id text references awards(id) on delete cascade,
@@ -18,7 +21,7 @@ create table if not exists candidates (
   votes int default 0
 );
 
--- Votes log (audit + one-vote-per-voter-per-award enforcement)
+-- Votes log
 create table if not exists votes (
   id bigserial primary key,
   award_id text not null,
@@ -28,10 +31,20 @@ create table if not exists votes (
 );
 create index if not exists idx_votes_award_voter on votes(award_id, voter);
 
--- Row Level Security: open to anon for demo (tighten before going public)
+-- Winners (snapshot when an award is locked)
+create table if not exists winners (
+  award_id text primary key,
+  candidate_id text not null,
+  candidate_name text not null,
+  votes int not null,
+  locked_at timestamptz default now()
+);
+
+-- RLS
 alter table awards enable row level security;
 alter table candidates enable row level security;
 alter table votes enable row level security;
+alter table winners enable row level security;
 
 drop policy if exists "awards read"   on awards;
 drop policy if exists "awards write"  on awards;
@@ -58,41 +71,63 @@ create policy "votes read"    on votes for select using (true);
 create policy "votes write"   on votes for insert with check (true);
 create policy "votes delete"  on votes for delete using (true);
 
--- Grant table privileges to anon/authenticated (REQUIRED — RLS policies need GRANT to take effect)
+drop policy if exists "winners read"   on winners;
+drop policy if exists "winners write"  on winners;
+drop policy if exists "winners delete" on winners;
+create policy "winners read"    on winners for select using (true);
+create policy "winners write"   on winners for insert with check (true);
+create policy "winners update"  on winners for update using (true);
+create policy "winners delete"  on winners for delete using (true);
+
+-- Grants
 grant select, insert, update, delete on awards to anon, authenticated;
 grant select, insert, update, delete on candidates to anon, authenticated;
 grant select, insert, delete on votes to anon, authenticated;
 grant usage, select on sequence votes_id_seq to anon, authenticated;
+grant select, insert, update, delete on winners to anon, authenticated;
 
--- Real-time on candidates/awards (big screen refreshes instantly)
-do $$ begin
-  alter publication supabase_realtime add table candidates;
-exception when duplicate_object then null; end $$;
-do $$ begin
-  alter publication supabase_realtime add table awards;
-exception when duplicate_object then null; end $$;
+-- Real-time
+do $$ begin alter publication supabase_realtime add table candidates; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table awards; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table winners; exception when duplicate_object then null; end $$;
 
--- Atomic vote RPC: rejects duplicates, inserts vote, increments counter
+-- Atomic vote: rejects if voting closed, award locked, or already voted
 create or replace function vote_for(p_award_id text, p_candidate_id text, p_voter text)
-returns void
-language plpgsql
-security definer
-as $$
+returns void language plpgsql security definer as $$
+declare cutoff timestamptz;
 begin
-  if exists (select 1 from votes where award_id = p_award_id and voter = p_voter) then
-    raise exception 'ALREADY_VOTED';
-  end if;
+  select cutoff_at into cutoff from awards where id = p_award_id;
+  if cutoff is not null and now() > cutoff then raise exception 'VOTING_CLOSED'; end if;
+  if exists (select 1 from winners where award_id = p_award_id) then raise exception 'AWARD_LOCKED'; end if;
+  if exists (select 1 from votes where award_id = p_award_id and voter = p_voter) then raise exception 'ALREADY_VOTED'; end if;
   insert into votes (award_id, candidate_id, voter) values (p_award_id, p_candidate_id, p_voter);
   update candidates set votes = votes + 1 where id = p_candidate_id;
 end;
 $$;
 
-grant execute on function vote_for(text, text, text) to anon, authenticated;
+-- Lock award: snapshot the top candidate into winners
+create or replace function lock_award(p_award_id text)
+returns void language plpgsql security definer as $$
+declare wid text; wname text; wvotes int;
+begin
+  select id, name, votes into wid, wname, wvotes
+  from candidates where award_id = p_award_id
+  order by votes desc, name asc limit 1;
+  if wid is null then raise exception 'NO_CANDIDATES'; end if;
+  insert into winners (award_id, candidate_id, candidate_name, votes)
+  values (p_award_id, wid, wname, wvotes)
+  on conflict (award_id) do update
+    set candidate_id = excluded.candidate_id,
+        candidate_name = excluded.candidate_name,
+        votes = excluded.votes,
+        locked_at = now();
+end;
+$$;
 
--- ============================================================
--- Seed: 9 awards + sample candidates (votes = 0, clean for live use)
--- Edit names / bulk-import real candidates later in admin.html
--- ============================================================
+grant execute on function vote_for(text, text, text) to anon, authenticated;
+grant execute on function lock_award(text) to anon, authenticated;
+
+-- Seed
 insert into awards (id, name, pos) values
   ('new-management-welcome','New Management Welcome Award',1),
   ('sales-growth-excellence','Sales Growth Excellence Award',2),

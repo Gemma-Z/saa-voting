@@ -1,17 +1,28 @@
 // ============================================================
-// Admin page logic — rename awards, manage candidates, reset votes
+// Admin v2 — CMS: rename, reorder, cutoff, lock/winners, bulk import,
+// live vote status, one-click preview. Cloud real-time synced.
 // ============================================================
 
 (function () {
   const listEl = document.getElementById("awardList");
   const toast = document.getElementById("toast");
   const VOTE_BASE = typeof saaVoteBase === "function" ? saaVoteBase() : location.origin + location.pathname.replace(/admin\.html$/, "") + "vote.html?award=";
+  const DISPLAY_URL = location.origin + location.pathname.replace(/admin\.html$/, "") + "display.html";
 
   function showToast(msg, isError) {
     toast.textContent = msg;
     toast.style.background = isError ? "var(--red)" : "var(--green)";
     toast.style.transform = "translateX(-50%) translateY(0)";
     setTimeout(() => (toast.style.transform = "translateX(-50%) translateY(-100px)"), 1800);
+  }
+
+  function fmtCutoff(iso) {
+    if (!iso) return "";
+    try { return new Date(iso).toLocaleString("en-GB", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }); } catch (e) { return iso; }
+  }
+  function isoForInput(iso) {
+    if (!iso) return "";
+    try { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); } catch (e) { return ""; }
   }
 
   function render() {
@@ -22,10 +33,17 @@
       const total = award.candidates.reduce((s, c) => s + (c.votes || 0), 0);
       const top = [...award.candidates].sort((a, b) => (b.votes || 0) - (a.votes || 0))[0];
       const voteUrl = VOTE_BASE + award.id;
+      const winner = SAAStore.getWinner ? SAAStore.getWinner(award.id) : null;
+      const cutoff = award.cutoffAt || null;
+      const closed = cutoff && new Date(cutoff) < new Date();
 
       const wrap = document.createElement("div");
       wrap.className = "card";
       wrap.style.marginBottom = "16px";
+
+      const winnerBlock = winner
+        ? `<div style="background:linear-gradient(135deg,rgba(255,215,0,0.18),rgba(212,175,55,0.08)); border:1px solid var(--gold); border-radius:10px; padding:10px 14px; margin-bottom:12px; display:flex; align-items:center; gap:10px;"><div style="font-size:24px;">🏆</div><div><div style="font-size:11px;color:var(--gold);letter-spacing:2px;">LOCKED WINNER</div><div style="font-size:16px;font-weight:700;">${escapeHtml(winner.candidateName)}</div><div style="font-size:11px;color:var(--text-dim);">${winner.votes} votes</div></div></div>`
+        : "";
 
       wrap.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin-bottom:14px; flex-wrap:wrap;">
@@ -40,10 +58,28 @@
           </div>
         </div>
 
-        <div style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;">
+        ${winnerBlock}
+
+        <div style="display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap;">
+          <button class="btn btn-ghost btn-sm move-up-btn" data-award-id="${award.id}" ${idx === 0 ? "disabled" : ""}>↑ Up</button>
+          <button class="btn btn-ghost btn-sm move-down-btn" data-award-id="${award.id}" ${idx === awards.length - 1 ? "disabled" : ""}>↓ Down</button>
           <button class="btn btn-ghost btn-sm save-name-btn" data-award-id="${award.id}">Save Name</button>
           <button class="btn btn-ghost btn-sm reset-one-btn" data-award-id="${award.id}">Reset Votes</button>
-          <button class="btn btn-ghost btn-sm remove-award-btn" data-award-id="${award.id}" style="color:var(--red);">Delete Award</button>
+          <button class="btn btn-ghost btn-sm remove-award-btn" data-award-id="${award.id}" style="color:var(--red);">Delete</button>
+        </div>
+
+        <div style="display:flex; gap:8px; align-items:center; margin-bottom:12px; flex-wrap:wrap; background:var(--bg-deep); padding:10px; border-radius:10px; border:1px solid var(--border);">
+          <div style="font-size:11px; color:var(--text-dim); letter-spacing:1px; min-width:70px;">CUTOFF</div>
+          <input type="datetime-local" class="input-field cutoff-input" data-award-id="${award.id}" value="${isoForInput(cutoff)}" style="flex:1; min-width:180px; font-size:13px;" />
+          <button class="btn btn-ghost btn-sm save-cutoff-btn" data-award-id="${award.id}">Set</button>
+          <button class="btn btn-ghost btn-sm clear-cutoff-btn" data-award-id="${award.id}">Clear</button>
+          <span style="font-size:11px; color:${closed ? "var(--red)" : cutoff ? "var(--green)" : "var(--text-dim)"};">${closed ? "⏱ closed" : cutoff ? "open until " + fmtCutoff(cutoff) : "no limit"}</span>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;">
+          ${winner ? '<button class="btn btn-ghost btn-sm unlock-btn" data-award-id="' + award.id + '">🔓 Unlock &amp; reopen</button>' : '<button class="btn btn-gold btn-sm lock-btn" data-award-id="' + award.id + '">🔒 Lock &amp; save winner</button>'}
+          <a href="${DISPLAY_URL}" target="_blank" class="btn btn-ghost btn-sm">📊 Big Screen</a>
+          <a href="${voteUrl}" target="_blank" class="btn btn-ghost btn-sm">📱 Vote page</a>
         </div>
 
         <div style="font-size:12px; color:var(--text-dim); letter-spacing:1px; margin-bottom:8px;">CANDIDATES (${award.candidates.length}/32)</div>
@@ -56,8 +92,8 @@
         </div>
 
         <div class="bulk-area" data-award-id="${award.id}" style="display:none; margin-top:10px; background:var(--bg-deep); border:1px solid var(--border); border-radius:10px; padding:12px;">
-          <div style="font-size:11px; color:var(--text-dim); margin-bottom:6px;">Paste names — one per line, or separated by comma / 顿号</div>
-          <textarea class="input-field bulk-text" data-award-id="${award.id}" placeholder="Alice Chen&#10;Bob Wang&#10;Carol Liu&#10;David Zhang" style="width:100%; height:110px; resize:vertical; font-family:inherit; font-size:13px;"></textarea>
+          <div style="font-size:11px; color:var(--text-dim); margin-bottom:6px;">Paste names — one per line, or comma / 顿号</div>
+          <textarea class="input-field bulk-text" data-award-id="${award.id}" placeholder="Alice Chen&#10;Bob Wang&#10;Carol Liu" style="width:100%; height:110px; resize:vertical; font-family:inherit; font-size:13px;"></textarea>
           <div style="display:flex; gap:8px; margin-top:8px;">
             <button class="btn btn-gold btn-sm bulk-import-btn" data-award-id="${award.id}">Import</button>
             <button class="btn btn-ghost btn-sm bulk-cancel-btn" data-award-id="${award.id}">Cancel</button>
@@ -86,9 +122,7 @@
         candList.appendChild(row);
       });
 
-      // render QR code for this award
       new QRCode(wrap.querySelector("#qr-" + award.id), { text: voteUrl, width: 120, height: 120, colorDark: "#0a0e27", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
-
       listEl.appendChild(wrap);
     });
 
@@ -96,126 +130,78 @@
   }
 
   function bindEvents() {
-    // Save award name
-    document.querySelectorAll(".save-name-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.dataset.awardId;
-        const input = document.querySelector('.award-name[data-award-id="' + id + '"]');
-        const name = input.value.trim();
-        if (!name) return showToast("⚠ Name cannot be empty", true);
-        SAAStore.renameAward(id, name);
-        showToast("✓ Award renamed");
-      });
-    });
+    document.querySelectorAll(".save-name-btn").forEach((b) => b.addEventListener("click", () => {
+      const id = b.dataset.awardId;
+      const name = document.querySelector('.award-name[data-award-id="' + id + '"]').value.trim();
+      if (!name) return showToast("⚠ Name cannot be empty", true);
+      SAAStore.renameAward(id, name); showToast("✓ Award renamed");
+    }));
+    document.querySelectorAll(".reset-one-btn").forEach((b) => b.addEventListener("click", () => { if (confirm("Reset all votes for this award?")) { SAAStore.resetVotes(b.dataset.awardId); showToast("✓ Votes reset"); } }));
+    document.querySelectorAll(".remove-award-btn").forEach((b) => b.addEventListener("click", () => { if (confirm("Delete this award and all its candidates?")) { SAAStore.removeAward(b.dataset.awardId); showToast("✓ Award deleted"); } }));
+    document.querySelectorAll(".add-cand-btn").forEach((b) => b.addEventListener("click", () => {
+      const id = b.dataset.awardId;
+      const inp = document.querySelector('.new-cand-name[data-award-id="' + id + '"]');
+      const name = inp.value.trim();
+      if (!name) return showToast("⚠ Enter a name", true);
+      if (!SAAStore.addCandidate(id, name)) return showToast("⚠ Max 32 candidates", true);
+      inp.value = ""; showToast("✓ Candidate added");
+    }));
+    document.querySelectorAll(".save-cand-btn").forEach((b) => b.addEventListener("click", () => {
+      const id = b.dataset.awardId, cid = b.dataset.candId;
+      const name = document.querySelector('.cand-name-input[data-award-id="' + id + '"][data-cand-id="' + cid + '"]').value.trim();
+      if (!name) return showToast("⚠ Name cannot be empty", true);
+      SAAStore.renameCandidate(id, cid, name); showToast("✓ Candidate renamed");
+    }));
+    document.querySelectorAll(".del-cand-btn").forEach((b) => b.addEventListener("click", () => { if (confirm("Delete this candidate?")) { SAAStore.removeCandidate(b.dataset.awardId, b.dataset.candId); showToast("✓ Deleted"); } }));
 
-    // Reset one award votes
-    document.querySelectorAll(".reset-one-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (!confirm("Reset all votes for this award?")) return;
-        SAAStore.resetVotes(btn.dataset.awardId);
-        showToast("✓ Votes reset");
-        render();
-      });
-    });
+    document.querySelectorAll(".bulk-btn").forEach((b) => b.addEventListener("click", () => {
+      const a = document.querySelector('.bulk-area[data-award-id="' + b.dataset.awardId + '"]');
+      a.style.display = a.style.display === "none" ? "block" : "none";
+    }));
+    document.querySelectorAll(".bulk-cancel-btn").forEach((b) => b.addEventListener("click", () => { document.querySelector('.bulk-area[data-award-id="' + b.dataset.awardId + '"]').style.display = "none"; }));
+    document.querySelectorAll(".bulk-import-btn").forEach((b) => b.addEventListener("click", () => {
+      const id = b.dataset.awardId;
+      const ta = document.querySelector('.bulk-text[data-award-id="' + id + '"]');
+      const names = ta.value.split(/[\n,，、;；\t]+/).map((s) => s.trim()).filter(Boolean);
+      if (!names.length) return showToast("⚠ Paste some names", true);
+      let added = 0, skipped = 0;
+      names.forEach((n) => { if (SAAStore.addCandidate(id, n)) added++; else skipped++; });
+      ta.value = ""; showToast("✓ Added " + added + (skipped ? " · skipped " + skipped : ""));
+    }));
 
-    // Remove award
-    document.querySelectorAll(".remove-award-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (!confirm("Delete this award and all its candidates?")) return;
-        SAAStore.removeAward(btn.dataset.awardId);
-        showToast("✓ Award deleted");
-        render();
-      });
-    });
+    // Reorder
+    document.querySelectorAll(".move-up-btn").forEach((b) => b.addEventListener("click", () => { SAAStore.moveAward(b.dataset.awardId, "up"); }));
+    document.querySelectorAll(".move-down-btn").forEach((b) => b.addEventListener("click", () => { SAAStore.moveAward(b.dataset.awardId, "down"); }));
 
-    // Add candidate
-    document.querySelectorAll(".add-cand-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.dataset.awardId;
-        const input = document.querySelector('.new-cand-name[data-award-id="' + id + '"]');
-        const name = input.value.trim();
-        if (!name) return showToast("⚠ Enter a name", true);
-        const ok = SAAStore.addCandidate(id, name);
-        if (!ok) return showToast("⚠ Max 32 candidates reached", true);
-        input.value = "";
-        showToast("✓ Candidate added");
-        render();
-      });
-    });
+    // Cutoff
+    document.querySelectorAll(".save-cutoff-btn").forEach((b) => b.addEventListener("click", () => {
+      const id = b.dataset.awardId;
+      const v = document.querySelector('.cutoff-input[data-award-id="' + id + '"]').value;
+      if (!v) return showToast("⚠ Pick a date/time", true);
+      SAAStore.setCutoff(id, new Date(v).toISOString()); showToast("✓ Cutoff set");
+    }));
+    document.querySelectorAll(".clear-cutoff-btn").forEach((b) => b.addEventListener("click", () => { SAAStore.clearCutoff(b.dataset.awardId); showToast("✓ Cutoff cleared"); }));
 
-    // Save candidate name
-    document.querySelectorAll(".save-cand-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.dataset.awardId;
-        const cid = btn.dataset.candId;
-        const input = document.querySelector('.cand-name-input[data-award-id="' + id + '"][data-cand-id="' + cid + '"]');
-        const name = input.value.trim();
-        if (!name) return showToast("⚠ Name cannot be empty", true);
-        SAAStore.renameCandidate(id, cid, name);
-        showToast("✓ Candidate renamed");
-      });
-    });
-
-    // Delete candidate
-    document.querySelectorAll(".del-cand-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        if (!confirm("Delete this candidate?")) return;
-        SAAStore.removeCandidate(btn.dataset.awardId, btn.dataset.candId);
-        showToast("✓ Candidate deleted");
-        render();
-      });
-    });
-
-    // Bulk import toggle + import
-    document.querySelectorAll(".bulk-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.dataset.awardId;
-        const area = document.querySelector('.bulk-area[data-award-id="' + id + '"]');
-        area.style.display = area.style.display === "none" ? "block" : "none";
-      });
-    });
-    document.querySelectorAll(".bulk-cancel-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        document.querySelector('.bulk-area[data-award-id="' + btn.dataset.awardId + '"]').style.display = "none";
-      });
-    });
-    document.querySelectorAll(".bulk-import-btn").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const id = btn.dataset.awardId;
-        const ta = document.querySelector('.bulk-text[data-award-id="' + id + '"]');
-        const names = ta.value.split(/[\n,，、;；\t]+/).map((s) => s.trim()).filter(Boolean);
-        if (!names.length) return showToast("⚠ Paste some names first", true);
-        let added = 0, skipped = 0;
-        names.forEach((n) => { if (SAAStore.addCandidate(id, n)) added++; else skipped++; });
-        ta.value = "";
-        showToast("✓ Added " + added + (skipped ? " · skipped " + skipped + " (max 32)" : ""));
-        render();
-      });
-    });
+    // Lock / unlock
+    document.querySelectorAll(".lock-btn").forEach((b) => b.addEventListener("click", () => {
+      if (confirm("Lock this award and snapshot the current top candidate as winner?")) { SAAStore.lockAward(b.dataset.awardId); showToast("🏆 Winner saved"); }
+    }));
+    document.querySelectorAll(".unlock-btn").forEach((b) => b.addEventListener("click", () => {
+      if (confirm("Unlock and reopen voting? The winner snapshot will be removed (votes kept).")) { SAAStore.unlockAward(b.dataset.awardId); showToast("✓ Reopened"); }
+    }));
   }
 
-  // Top buttons
   document.getElementById("addAwardBtn").addEventListener("click", () => {
     const name = prompt("Award name:");
     if (!name || !name.trim()) return;
-    SAAStore.addAward(name.trim());
-    showToast("✓ Award added");
-    render();
+    SAAStore.addAward(name.trim()); showToast("✓ Award added");
   });
-
   document.getElementById("resetAllBtn").addEventListener("click", () => {
-    if (!confirm("Reset ALL votes across every award? This cannot be undone.")) return;
-    SAAStore.resetVotes();
-    showToast("✓ All votes reset");
-    render();
+    if (confirm("Reset ALL votes across every award?")) { SAAStore.resetVotes(); showToast("✓ All votes reset"); }
   });
 
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  }
-  function escapeAttr(s) {
-    return escapeHtml(s);
-  }
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+  function escapeAttr(s) { return escapeHtml(s); }
 
   window.addEventListener("saa:datachange", render);
   render();

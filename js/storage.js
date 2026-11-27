@@ -46,23 +46,43 @@ var SAAStore = (function () {
     return load().awards.find((a) => a.id === awardId);
   }
 
-  // Cast a vote for a candidate. Returns true on success.
+  // Cast a vote. Returns "ok" | "voted" | "closed" | "locked" | "error"
   function vote(awardId, candidateId, voterName) {
     const data = load();
     const award = data.awards.find((a) => a.id === awardId);
-    if (!award) return false;
+    if (!award) return "error";
     const cand = award.candidates.find((c) => c.id === candidateId);
-    if (!cand) return false;
-
-    // Prevent duplicate voting on the same device for the same award
+    if (!cand) return "error";
     const voted = votedAwards();
-    if (voted.includes(awardId)) return false;
-
+    if (voted.includes(awardId)) return "voted";
+    if (award._locked) return "locked";
+    if (award.cutoffAt && new Date(award.cutoffAt) < new Date()) return "closed";
     cand.votes = (cand.votes || 0) + 1;
     save(data);
     markVoted(awardId, voterName || "anonymous");
-    return true;
+    return "ok";
   }
+
+  // ---- ordering / cutoff / lock (Supabase store implements these for real) ----
+  function moveAward(id, dir) {
+    const data = load();
+    const i = data.awards.findIndex((a) => a.id === id);
+    const j = dir === "up" ? i - 1 : i + 1;
+    if (i < 0 || j < 0 || j >= data.awards.length) return false;
+    const tmp = data.awards[i]; data.awards[i] = data.awards[j]; data.awards[j] = tmp;
+    save(data); return true;
+  }
+  function setCutoff(awardId, iso) { const d = load(); const a = d.awards.find((x) => x.id === awardId); if (a) { a.cutoffAt = iso; save(d); } return true; }
+  function clearCutoff(awardId) { return setCutoff(awardId, null); }
+  function lockAward(awardId) {
+    const d = load(); const a = d.awards.find((x) => x.id === awardId); if (!a) return false;
+    const top = [...a.candidates].sort((x, y) => (y.votes || 0) - (x.votes || 0))[0];
+    if (!top) return false;
+    a._locked = true; a._winner = { candidateId: top.id, candidateName: top.name, votes: top.votes || 0 };
+    save(d); return true;
+  }
+  function unlockAward(awardId) { const d = load(); const a = d.awards.find((x) => x.id === awardId); if (a) { a._locked = false; delete a._winner; save(d); } return true; }
+  function getWinner(awardId) { const a = getAward(awardId); return (a && a._winner) || null; }
 
   // ---- award management ----
   function renameAward(awardId, newName) {
@@ -178,6 +198,12 @@ var SAAStore = (function () {
     getAward,
     vote,
     renameAward,
+    moveAward,
+    setCutoff,
+    clearCutoff,
+    lockAward,
+    unlockAward,
+    getWinner,
     addCandidate,
     renameCandidate,
     removeCandidate,

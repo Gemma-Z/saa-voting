@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Big Screen · 2026 SAA Glory Moment</title>
-  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/style.css?v=2" />
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
@@ -19,7 +19,7 @@
       </div>
       <div style="display:flex; align-items:center; gap:24px;">
         <div style="text-align:right;">
-          <div style="font-size:11px; color:var(--text-dim); letter-spacing:2px;">TOTAL VOTES</div>
+          <div style="font-size:11px; color:var(--text-dim); letter-spacing:2px;">LIVE VOTES</div>
           <div id="totalVotes" class="gold-text" style="font-size:32px; font-weight:800;">0</div>
         </div>
         <div style="background:rgba(231,76,60,0.15); border:1px solid rgba(231,76,60,0.4); border-radius:24px; padding:8px 18px;">
@@ -30,8 +30,12 @@
 
     <hr class="gold-line" style="margin:14px 48px 0;" />
 
+    <!-- Status / Winner banners -->
+    <div id="statusBanner" style="display:none; margin:12px 48px 0; padding:10px 18px; background:rgba(205,127,50,0.15); border:1px solid rgba(205,127,50,0.5); border-radius:10px; color:var(--gold-soft); font-weight:600; text-align:center;"></div>
+    <div id="winnerBanner" style="display:none; margin:12px 48px 0; padding:14px 24px; background:linear-gradient(135deg,rgba(255,215,0,0.18),rgba(212,175,55,0.10)); border:2px solid var(--gold); border-radius:14px; align-items:center; gap:18px; box-shadow:0 0 40px rgba(212,175,55,0.25);"></div>
+
     <!-- Main stage -->
-    <div style="flex:1; display:flex; padding:20px 48px 12px; gap:32px; min-height:0;">
+    <div style="flex:1; display:flex; padding:16px 48px 12px; gap:32px; min-height:0;">
 
       <!-- Left: chart -->
       <div style="flex:1.6; display:flex; flex-direction:column;">
@@ -44,13 +48,12 @@
         </div>
       </div>
 
-      <!-- Right: podium + QR (bottom-right) -->
+      <!-- Right: podium + QR -->
       <div style="flex:1; max-width:370px; display:flex; flex-direction:column; gap:12px;">
         <div style="font-size:12px; letter-spacing:3px; color:var(--text-dim);">TOP 3 LEADERBOARD</div>
         <div id="podium" style="display:flex; flex-direction:column; gap:12px; flex:1;"></div>
 
-        <!-- Vote QR (bottom-right corner) -->
-        <div style="display:flex; gap:12px; align-items:stretch;">
+        <div id="qrCard" style="display:flex; gap:12px; align-items:stretch; transition:opacity 0.3s;">
           <div style="background:#fff; border-radius:12px; padding:10px; flex-shrink:0; box-shadow:0 0 30px rgba(212,175,55,0.25);">
             <div id="qrcode"></div>
           </div>
@@ -71,17 +74,17 @@
     <!-- Bottom controls -->
     <div style="padding:0 48px 16px; display:flex; align-items:center; gap:8px;">
       <div id="dots" style="display:flex; gap:8px; flex:1;"></div>
-      <button id="demoBtn" class="btn btn-ghost btn-sm" style="opacity:0.5;">Demo: ON</button>
+      <button id="fullscreenBtn" class="btn btn-ghost btn-sm">⤢ Fullscreen</button>
       <button id="prevBtn" class="btn btn-ghost btn-sm">‹ Prev</button>
       <button id="nextBtn" class="btn btn-ghost btn-sm">Next ›</button>
     </div>
   </div>
 
-  <script src="js/config.js"></script>
-  <script src="js/data.js"></script>
-  <script src="js/storage.js"></script>
+  <script src="js/config.js?v=2"></script>
+  <script src="js/data.js?v=2"></script>
+  <script src="js/storage.js?v=2"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="js/supabase-store.js"></script>
-  <script src="js/display.js"></script>
+  <script src="js/supabase-store.js?v=2"></script>
+  <script src="js/display.js?v=2"></script>
 </body>
 </html>
