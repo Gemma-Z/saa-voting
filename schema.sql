@@ -58,6 +58,12 @@ create policy "votes read"    on votes for select using (true);
 create policy "votes write"   on votes for insert with check (true);
 create policy "votes delete"  on votes for delete using (true);
 
+-- Grant table privileges to anon/authenticated (REQUIRED — RLS policies need GRANT to take effect)
+grant select, insert, update, delete on awards to anon, authenticated;
+grant select, insert, update, delete on candidates to anon, authenticated;
+grant select, insert, delete on votes to anon, authenticated;
+grant usage, select on sequence votes_id_seq to anon, authenticated;
+
 -- Real-time on candidates/awards (big screen refreshes instantly)
 do $$ begin
   alter publication supabase_realtime add table candidates;
