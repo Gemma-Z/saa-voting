@@ -125,6 +125,15 @@ var SAAStore = (function () {
     return true;
   }
 
+  function clearCandidates(awardId) {
+    const data = load();
+    const award = data.awards.find((a) => a.id === awardId);
+    if (!award) return false;
+    award.candidates = [];
+    save(data);
+    return true;
+  }
+
   function addAward(name) {
     const data = load();
     const id = "award-" + Date.now().toString(36);
@@ -207,6 +216,7 @@ var SAAStore = (function () {
     addCandidate,
     renameCandidate,
     removeCandidate,
+    clearCandidates,
     addAward,
     removeAward,
     resetVotes,

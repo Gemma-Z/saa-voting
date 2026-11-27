@@ -19,10 +19,14 @@ const SAA_CONFIG = {
 function saaVoteBase() {
   const host = location.hostname;
   const isLocal = !host || host === "localhost" || host === "127.0.0.1";
-  // When viewing via localhost, point QR codes at the LAN IP so phones can reach it
   if (isLocal && SAA_CONFIG.LAN_IP) {
-    return "http://" + SAA_CONFIG.LAN_IP + ":" + SAA_CONFIG.LAN_PORT + "/vote.html?award=";
+    return "http://" + SAA_CONFIG.LAN_IP + ":" + SAA_CONFIG.LAN_PORT + "/vote2.html?award=";
   }
   const dir = location.pathname.replace(/[^/]*$/, "");
-  return location.origin + dir + "vote.html?award=";
+  return location.origin + dir + "vote2.html?award=";
+}
+
+// Defensive: unregister any stale service workers from earlier experiments
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.getRegistrations().then(function (rs) { rs.forEach(function (r) { r.unregister(); }); });
 }

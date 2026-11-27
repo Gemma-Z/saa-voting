@@ -122,6 +122,7 @@
     },
     renameCandidate(awardId, candidateId, newName) { client.from("candidates").update({ name: newName }).eq("id", candidateId).then(() => fetchAll()); return true; },
     removeCandidate(awardId, candidateId) { client.from("candidates").delete().eq("id", candidateId).then(() => fetchAll()); return true; },
+    clearCandidates(awardId) { client.from("candidates").delete().eq("award_id", awardId).then(() => fetchAll()); return true; },
 
     addAward(name) {
       const id = "award-" + Date.now().toString(36);

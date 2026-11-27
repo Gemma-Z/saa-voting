@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
+  <title>Vote · 2026 SAA Glory Moment</title>
+  <link rel="stylesheet" href="css/style.css?v=2" />
+</head>
+<body style="max-width:640px; margin:0 auto; padding:24px 16px 80px;">
+
+  <!-- Header -->
+  <div style="text-align:center; margin-bottom:24px;">
+    <div style="font-size:11px; letter-spacing:3px; color:var(--gold);">SAA ANNUAL AWARDS</div>
+    <h1 class="gold-text" style="font-size:30px; margin:6px 0 0;">2026 SAA Glory Moment</h1>
+    <p style="color:var(--text-dim); font-size:14px; margin:8px 0 0;">Cast one vote per award. Tap an award to expand, pick a name, then submit.</p>
+  </div>
+
+  <!-- Progress -->
+  <div id="progress" style="background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:14px 18px; margin-bottom:20px; display:flex; justify-content:space-between; align-items:center;">
+    <span style="font-size:13px; color:var(--text-dim);">Your progress</span>
+    <span id="progressText" style="font-size:14px; font-weight:600; color:var(--gold);">0 / 9</span>
+  </div>
+
+  <!-- Awards list -->
+  <div id="awardList"></div>
+
+  <!-- Submit floating button -->
+  <div id="submitBar" style="position:fixed; bottom:0; left:0; right:0; background:var(--bg-panel); border-top:1px solid var(--border); padding:14px 16px; display:none; z-index:50;">
+    <div style="max-width:640px; margin:0 auto; display:flex; gap:12px; align-items:center;">
+      <div style="flex:1;">
+        <div style="font-size:12px; color:var(--text-dim);" id="submitLabel">No selection</div>
+        <div style="font-size:15px; font-weight:600;" id="submitName">—</div>
+      </div>
+      <button id="submitBtn" class="btn btn-gold" disabled style="opacity:0.5;">Submit Vote</button>
+    </div>
+  </div>
+
+  <!-- Done toast -->
+  <div id="toast" style="position:fixed; top:20px; left:50%; transform:translateX(-50%) translateY(-100px); background:var(--green); color:#fff; padding:14px 28px; border-radius:30px; font-weight:600; z-index:100; transition:transform 0.4s ease;">
+    ✓ Vote submitted!
+  </div>
+
+  <script src="js/config.js?v=3"></script>
+  <script src="js/data.js?v=3"></script>
+  <script src="js/storage.js?v=3"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-store.js?v=3"></script>
+  <script src="js/vote.js?v=3"></script>
+</body>
+</html>

@@ -53,6 +53,7 @@
           <button class="btn btn-ghost btn-sm move-down-btn" data-award-id="${award.id}" ${idx === awards.length - 1 ? "disabled" : ""}>↓ Down</button>
           <button class="btn btn-ghost btn-sm save-name-btn" data-award-id="${award.id}">Save Name</button>
           <button class="btn btn-ghost btn-sm reset-one-btn" data-award-id="${award.id}">Reset Votes</button>
+          <button class="btn btn-ghost btn-sm clear-cands-btn" data-award-id="${award.id}" style="color:var(--red);">Clear candidates</button>
           <button class="btn btn-ghost btn-sm remove-award-btn" data-award-id="${award.id}" style="color:var(--red);">Delete</button>
         </div>
 
@@ -118,6 +119,7 @@
     }));
     document.querySelectorAll(".reset-one-btn").forEach((b) => b.addEventListener("click", () => { if (confirm("Reset all votes for this award?")) { SAAStore.resetVotes(b.dataset.awardId); showToast("✓ Votes reset"); } }));
     document.querySelectorAll(".remove-award-btn").forEach((b) => b.addEventListener("click", () => { if (confirm("Delete this award and all its candidates?")) { SAAStore.removeAward(b.dataset.awardId); showToast("✓ Award deleted"); } }));
+    document.querySelectorAll(".clear-cands-btn").forEach((b) => b.addEventListener("click", () => { if (confirm("Delete ALL candidates for this award? Keeps the award, removes every name.")) { SAAStore.clearCandidates(b.dataset.awardId); showToast("✓ All candidates cleared"); } }));
     document.querySelectorAll(".add-cand-btn").forEach((b) => b.addEventListener("click", () => {
       const id = b.dataset.awardId;
       const inp = document.querySelector('.new-cand-name[data-award-id="' + id + '"]');
