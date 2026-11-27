@@ -24,11 +24,19 @@
   function dispatch() { window.dispatchEvent(new CustomEvent("saa:datachange")); }
 
   async function fetchAll() {
-    const [aw, cd, wn] = await Promise.all([
+    let [aw, cd, wn] = await Promise.all([
       client.from("awards").select("*").order("pos"),
       client.from("candidates").select("*"),
       client.from("winners").select("*")
     ]);
+    if (aw.error || cd.error) {
+      await new Promise((r) => setTimeout(r, 800));
+      [aw, cd, wn] = await Promise.all([
+        client.from("awards").select("*").order("pos"),
+        client.from("candidates").select("*"),
+        client.from("winners").select("*")
+      ]);
+    }
     if (aw.error || cd.error) { console.error("fetchAll error:", aw.error || cd.error); return; }
     const winners = {};
     (wn.data || []).forEach((w) => { winners[w.award_id] = { candidateId: w.candidate_id, candidateName: w.candidate_name, votes: w.votes, lockedAt: w.locked_at }; });
@@ -148,5 +156,6 @@
   };
 
   SAAStore = CloudStore;
+  window.SAA_CLOUD = true;
   console.log("SAA cloud store v2 active");
 })();

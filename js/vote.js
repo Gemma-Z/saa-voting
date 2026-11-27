@@ -6,6 +6,14 @@
 // ============================================================
 
 (function () {
+  // Force cloud mode: if configured but supabase-store didn't activate (old cached JS), reload with cache-bust
+  if (typeof SAA_CONFIG !== "undefined" && SAA_CONFIG.SUPABASE_URL && SAA_CONFIG.SUPABASE_KEY && !window.SAA_CLOUD) {
+    if (location.search.indexOf("cb=") < 0) {
+      var sep = location.search ? "&" : "?";
+      location.href = location.pathname + location.search + sep + "cb=" + Date.now();
+      return;
+    }
+  }
   const params = new URLSearchParams(window.location.search);
   const singleAwardId = params.get("award");
 
@@ -32,7 +40,11 @@
       progressBox.style.display = "none";
       const award = awards.find((a) => a.id === singleAwardId);
       if (!award) {
-        listEl.innerHTML = '<div class="card" style="text-align:center; color:var(--text-dim);">Award not found.</div>';
+        if (window.SAA_CLOUD) {
+          listEl.innerHTML = '<div class="card" style="text-align:center; color:var(--text-dim); padding:40px;"><div style="font-size:24px;">⏳</div><div style="margin-top:10px;">Loading live data…</div></div>';
+        } else {
+          listEl.innerHTML = '<div class="card" style="text-align:center; color:var(--text-dim);">Award not found.</div>';
+        }
         return;
       }
       document.title = "Vote · " + award.name;
