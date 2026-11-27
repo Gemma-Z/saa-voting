@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Big Screen · 2026 SAA Glory Moment</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body style="margin:0;">
+  <div class="display-wrap">
+
+    <!-- Top banner -->
+    <div style="padding:28px 48px 0; display:flex; justify-content:space-between; align-items:center;">
+      <div>
+        <div style="font-size:13px; letter-spacing:5px; color:var(--gold);">SAA ANNUAL AWARDS</div>
+        <h1 class="gold-text" style="font-size:42px; margin:4px 0 0;">2026 SAA Glory Moment</h1>
+      </div>
+      <div style="display:flex; align-items:center; gap:24px;">
+        <div style="text-align:right;">
+          <div style="font-size:11px; color:var(--text-dim); letter-spacing:2px;">LIVE VOTES</div>
+          <div id="totalVotes" class="gold-text" style="font-size:34px; font-weight:800;">0</div>
+        </div>
+        <div style="background:rgba(231,76,60,0.15); border:1px solid rgba(231,76,60,0.4); border-radius:24px; padding:8px 18px;">
+          <span class="live-dot"></span><span style="color:var(--red); font-weight:700; font-size:13px; letter-spacing:2px;">LIVE</span>
+        </div>
+      </div>
+    </div>
+
+    <hr class="gold-line" style="margin:18px 48px 0;" />
+
+    <!-- Main stage -->
+    <div style="flex:1; display:flex; padding:24px 48px 16px; gap:32px; min-height:0;">
+
+      <!-- Left: chart -->
+      <div style="flex:1.6; display:flex; flex-direction:column;">
+        <div style="display:flex; align-items:baseline; gap:16px; margin-bottom:8px;">
+          <span id="awardIdx" style="font-size:18px; color:var(--gold); font-weight:700;">01 / 09</span>
+          <h2 id="awardName" style="font-size:32px; margin:0;">—</h2>
+        </div>
+        <div style="flex:1; position:relative; min-height:0;">
+          <canvas id="chart"></canvas>
+        </div>
+      </div>
+
+      <!-- Right: podium list -->
+      <div style="flex:1; max-width:380px; display:flex; flex-direction:column; gap:14px;">
+        <div style="font-size:12px; letter-spacing:3px; color:var(--text-dim); margin-bottom:4px;">TOP 3 LEADERBOARD</div>
+        <div id="podium" style="display:flex; flex-direction:column; gap:14px; flex:1;"></div>
+
+        <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:12px; padding:14px 18px; margin-top:auto;">
+          <div style="font-size:11px; color:var(--text-dim); letter-spacing:2px;">NEXT AWARD</div>
+          <div id="nextAward" style="font-size:16px; font-weight:600; margin-top:4px;">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom: carousel progress -->
+    <div style="padding:0 48px 24px; display:flex; align-items:center; gap:10px;">
+      <div id="dots" style="display:flex; gap:8px; flex:1;"></div>
+      <button id="demoBtn" class="btn btn-ghost btn-sm" style="opacity:0.6;">Demo feed: ON</button>
+      <button id="prevBtn" class="btn btn-ghost btn-sm">‹ Prev</button>
+      <button id="nextBtn" class="btn btn-ghost btn-sm">Next ›</button>
+    </div>
+  </div>
+
+  <script src="js/data.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/display.js"></script>
+</body>
+</html>
