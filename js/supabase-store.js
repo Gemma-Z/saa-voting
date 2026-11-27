@@ -49,6 +49,7 @@
       locked: !!winners[a.id],
       candidates: cd.data
         .filter((c) => c.award_id === a.id)
+        .sort((x, y) => x.id.localeCompare(y.id))
         .map((c) => ({ id: c.id, name: c.name, votes: c.votes || 0 }))
     }));
     dispatch();
@@ -114,10 +115,11 @@
       return true;
     },
 
-    addCandidate(awardId, name) {
+    addCandidate(awardId, name, seq) {
       const award = this.getAward(awardId);
       if (award && award.candidates.length >= 32) return false;
-      const id = awardId + "-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      // id encodes paste order: same batch prefix + 000,001,002… keeps the list in pasted order
+      const id = awardId + "-b" + Date.now().toString(36) + "-" + String(seq || 0).padStart(3, "0");
       client.from("candidates").insert({ id, award_id: awardId, name, votes: 0 })
         .then(({ error }) => { if (error) console.error(error); fetchAll(); });
       return true;

@@ -34,6 +34,15 @@
         : "";
 
       wrap.innerHTML = `
+        <div class="award-summary" data-award-id="${award.id}" style="display:flex;align-items:center;gap:12px;cursor:pointer">
+          <div style="min-width:28px;font-size:12px;color:var(--gold);font-weight:700">${String(idx + 1).padStart(2, "0")}</div>
+          <div style="flex:1">
+            <div style="font-size:17px;font-weight:700">${escapeHtml(award.name)}</div>
+            <div style="font-size:12px;color:var(--dim);margin-top:3px">${total} votes · ${award.candidates.length} candidates${winner ? " · 🏆 " + escapeHtml(winner.candidateName) : ""}${top ? " · lead " + escapeHtml(top.name) : ""}</div>
+          </div>
+          <div class="chevron" style="color:var(--dim);font-size:18px;transition:transform .2s">▾</div>
+        </div>
+        <div class="award-details" data-award-id="${award.id}" style="display:none;margin-top:14px;border-top:1px solid var(--border);padding-top:14px">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:14px; margin-bottom:14px; flex-wrap:wrap;">
           <div style="flex:1; min-width:240px;">
             <div style="font-size:11px; color:var(--text-dim); letter-spacing:2px;">AWARD ${String(idx + 1).padStart(2, "0")}</div>
@@ -88,6 +97,7 @@
             <a href="${voteUrl}" target="_blank" style="color:var(--gold); font-size:11px; word-break:break-all; display:block; margin-top:4px;">${voteUrl}</a>
           </div>
         </div>
+        </div>
       `;
 
       const candList = wrap.querySelector(".cand-list");
@@ -111,6 +121,15 @@
   }
 
   function bindEvents() {
+    // Collapse/expand: one award at a time (accordion)
+    document.querySelectorAll(".award-summary").forEach((s) => s.addEventListener("click", () => {
+      const id = s.dataset.awardId;
+      const d = document.querySelector('.award-details[data-award-id="' + id + '"]');
+      const open = d.style.display !== "none";
+      document.querySelectorAll(".award-details").forEach((x) => (x.style.display = "none"));
+      document.querySelectorAll(".award-summary .chevron").forEach((c) => (c.style.transform = "rotate(0deg)"));
+      if (!open) { d.style.display = "block"; s.querySelector(".chevron").style.transform = "rotate(180deg)"; }
+    }));
     document.querySelectorAll(".save-name-btn").forEach((b) => b.addEventListener("click", () => {
       const id = b.dataset.awardId;
       const name = document.querySelector('.award-name[data-award-id="' + id + '"]').value.trim();
@@ -147,7 +166,7 @@
       const names = ta.value.split(/[\n,，、;；\t]+/).map((s) => s.trim()).filter(Boolean);
       if (!names.length) return showToast("⚠ Paste some names", true);
       let added = 0, skipped = 0;
-      names.forEach((n) => { if (SAAStore.addCandidate(id, n)) added++; else skipped++; });
+      names.forEach((n, i) => { if (SAAStore.addCandidate(id, n, i)) added++; else skipped++; });
       ta.value = ""; showToast("✓ Added " + added + (skipped ? " · skipped " + skipped : ""));
     }));
 

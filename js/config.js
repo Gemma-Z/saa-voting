@@ -20,10 +20,10 @@ function saaVoteBase() {
   const host = location.hostname;
   const isLocal = !host || host === "localhost" || host === "127.0.0.1";
   if (isLocal && SAA_CONFIG.LAN_IP) {
-    return "http://" + SAA_CONFIG.LAN_IP + ":" + SAA_CONFIG.LAN_PORT + "/vote2.html?award=";
+    return "http://" + SAA_CONFIG.LAN_IP + ":" + SAA_CONFIG.LAN_PORT + "/vote3.html?award=";
   }
   const dir = location.pathname.replace(/[^/]*$/, "");
-  return location.origin + dir + "vote2.html?award=";
+  return location.origin + dir + "vote3.html?award=";
 }
 
 // Defensive: unregister any stale service workers from earlier experiments
