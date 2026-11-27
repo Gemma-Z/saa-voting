@@ -16,15 +16,6 @@
     setTimeout(() => (toast.style.transform = "translateX(-50%) translateY(-100px)"), 1800);
   }
 
-  function fmtCutoff(iso) {
-    if (!iso) return "";
-    try { return new Date(iso).toLocaleString("en-GB", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" }); } catch (e) { return iso; }
-  }
-  function isoForInput(iso) {
-    if (!iso) return "";
-    try { const d = new Date(iso); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); } catch (e) { return ""; }
-  }
-
   function render() {
     const awards = SAAStore.getAwards();
     listEl.innerHTML = "";
@@ -34,9 +25,6 @@
       const top = [...award.candidates].sort((a, b) => (b.votes || 0) - (a.votes || 0))[0];
       const voteUrl = VOTE_BASE + award.id;
       const winner = SAAStore.getWinner ? SAAStore.getWinner(award.id) : null;
-      const cutoff = award.cutoffAt || null;
-      const closed = cutoff && new Date(cutoff) < new Date();
-
       const wrap = document.createElement("div");
       wrap.className = "card";
       wrap.style.marginBottom = "16px";
@@ -66,14 +54,6 @@
           <button class="btn btn-ghost btn-sm save-name-btn" data-award-id="${award.id}">Save Name</button>
           <button class="btn btn-ghost btn-sm reset-one-btn" data-award-id="${award.id}">Reset Votes</button>
           <button class="btn btn-ghost btn-sm remove-award-btn" data-award-id="${award.id}" style="color:var(--red);">Delete</button>
-        </div>
-
-        <div style="display:flex; gap:8px; align-items:center; margin-bottom:12px; flex-wrap:wrap; background:var(--bg-deep); padding:10px; border-radius:10px; border:1px solid var(--border);">
-          <div style="font-size:11px; color:var(--text-dim); letter-spacing:1px; min-width:70px;">CUTOFF</div>
-          <input type="datetime-local" class="input-field cutoff-input" data-award-id="${award.id}" value="${isoForInput(cutoff)}" style="flex:1; min-width:180px; font-size:13px;" />
-          <button class="btn btn-ghost btn-sm save-cutoff-btn" data-award-id="${award.id}">Set</button>
-          <button class="btn btn-ghost btn-sm clear-cutoff-btn" data-award-id="${award.id}">Clear</button>
-          <span style="font-size:11px; color:${closed ? "var(--red)" : cutoff ? "var(--green)" : "var(--text-dim)"};">${closed ? "⏱ closed" : cutoff ? "open until " + fmtCutoff(cutoff) : "no limit"}</span>
         </div>
 
         <div style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap;">
@@ -172,15 +152,6 @@
     // Reorder
     document.querySelectorAll(".move-up-btn").forEach((b) => b.addEventListener("click", () => { SAAStore.moveAward(b.dataset.awardId, "up"); }));
     document.querySelectorAll(".move-down-btn").forEach((b) => b.addEventListener("click", () => { SAAStore.moveAward(b.dataset.awardId, "down"); }));
-
-    // Cutoff
-    document.querySelectorAll(".save-cutoff-btn").forEach((b) => b.addEventListener("click", () => {
-      const id = b.dataset.awardId;
-      const v = document.querySelector('.cutoff-input[data-award-id="' + id + '"]').value;
-      if (!v) return showToast("⚠ Pick a date/time", true);
-      SAAStore.setCutoff(id, new Date(v).toISOString()); showToast("✓ Cutoff set");
-    }));
-    document.querySelectorAll(".clear-cutoff-btn").forEach((b) => b.addEventListener("click", () => { SAAStore.clearCutoff(b.dataset.awardId); showToast("✓ Cutoff cleared"); }));
 
     // Lock / unlock
     document.querySelectorAll(".lock-btn").forEach((b) => b.addEventListener("click", () => {

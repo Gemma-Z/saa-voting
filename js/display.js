@@ -47,7 +47,6 @@
   }
 
   function refreshData() { awards = SAAStore.getAwards(); }
-  function isClosed(award) { return award.cutoffAt && new Date(award.cutoffAt) < new Date(); }
 
   function showAward(idx) {
     refreshData();
@@ -59,18 +58,12 @@
     awardIdxEl.textContent = String(current + 1).padStart(2, "0") + " / " + String(awards.length).padStart(2, "0");
 
     const winner = SAAStore.getWinner ? SAAStore.getWinner(award.id) : null;
-    const closed = isClosed(award);
 
-    // status / winner banners
+    // winner banner
     if (winner) {
       winnerEl.style.display = "flex";
       statusEl.style.display = "none";
       winnerEl.innerHTML = `<div style="font-size:40px;">🏆</div><div><div style="font-size:12px;letter-spacing:4px;color:var(--gold);">WINNER</div><div class="gold-text" style="font-size:28px;font-weight:800;line-height:1.2;">${escapeHtml(winner.candidateName)}</div><div style="font-size:13px;color:var(--text-dim);">${winner.votes} votes</div></div>`;
-      qrCard.style.opacity = "0.25";
-      qrAwardName.textContent = "Voting closed";
-    } else if (closed) {
-      winnerEl.style.display = "none";
-      statusEl.style.display = "block";
       qrCard.style.opacity = "0.25";
       qrAwardName.textContent = "Voting closed";
     } else {

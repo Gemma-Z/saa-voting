@@ -91,13 +91,10 @@ do $$ begin alter publication supabase_realtime add table candidates; exception 
 do $$ begin alter publication supabase_realtime add table awards; exception when duplicate_object then null; end $$;
 do $$ begin alter publication supabase_realtime add table winners; exception when duplicate_object then null; end $$;
 
--- Atomic vote: rejects if voting closed, award locked, or already voted
+-- Atomic vote: rejects if award locked or already voted
 create or replace function vote_for(p_award_id text, p_candidate_id text, p_voter text)
 returns void language plpgsql security definer as $$
-declare cutoff timestamptz;
 begin
-  select cutoff_at into cutoff from awards where id = p_award_id;
-  if cutoff is not null and now() > cutoff then raise exception 'VOTING_CLOSED'; end if;
   if exists (select 1 from winners where award_id = p_award_id) then raise exception 'AWARD_LOCKED'; end if;
   if exists (select 1 from votes where award_id = p_award_id and voter = p_voter) then raise exception 'ALREADY_VOTED'; end if;
   insert into votes (award_id, candidate_id, voter) values (p_award_id, p_candidate_id, p_voter);

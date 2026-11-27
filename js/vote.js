@@ -40,21 +40,12 @@
       if (titleP) titleP.innerHTML = "Pick one name below, then tap <b>Submit Vote</b>.";
 
       const winner = SAAStore.getWinner ? SAAStore.getWinner(singleAwardId) : null;
-      const closed = award.cutoffAt && new Date(award.cutoffAt) < new Date();
       if (winner) {
         listEl.innerHTML = `<div class="card" style="text-align:center; padding:40px;">
           <div style="font-size:44px; margin-bottom:12px;">🏆</div>
           <div style="font-size:12px; color:var(--gold); letter-spacing:3px;">VOTING CLOSED · WINNER</div>
           <div class="gold-text" style="font-size:24px; font-weight:800; margin-top:8px;">${escapeHtml(winner.candidateName)}</div>
           <div style="font-size:13px; margin-top:6px; color:var(--text-dim);">${winner.votes} votes</div>
-        </div>`;
-        return;
-      }
-      if (closed) {
-        listEl.innerHTML = `<div class="card" style="text-align:center; padding:40px;">
-          <div style="font-size:40px; margin-bottom:12px;">⏱</div>
-          <div style="font-size:18px; font-weight:600; color:var(--gold-soft);">Voting is closed</div>
-          <div style="font-size:13px; margin-top:6px; color:var(--text-dim);">Voting for ${escapeHtml(award.name)} has ended.</div>
         </div>`;
         return;
       }

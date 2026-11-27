@@ -68,12 +68,10 @@
     getAward(id) { return cache.awards.find((a) => a.id === id); },
     getWinner(awardId) { return cache.winners[awardId] || null; },
 
-    // Returns: "ok" | "voted" | "closed" | "locked" | "error"
+    // Returns: "ok" | "voted" | "locked" | "error"
     vote(awardId, candidateId) {
       if (votedSet.has(awardId)) return "voted";
       if (cache.winners[awardId]) return "locked";
-      const a = this.getAward(awardId);
-      if (a && a.cutoffAt && new Date(a.cutoffAt) < new Date()) return "closed";
       client.rpc("vote_for", { p_award_id: awardId, p_candidate_id: candidateId, p_voter: voterId() })
         .then(({ error }) => {
           if (!error) { votedSet.add(awardId); fetchAll(); return; }
@@ -123,10 +121,6 @@
       return id;
     },
     removeAward(id) { client.from("awards").delete().eq("id", id).then(() => fetchAll()); return true; },
-
-    // Cutoff scheduling
-    setCutoff(awardId, iso) { client.from("awards").update({ cutoff_at: iso }).eq("id", awardId).then(() => fetchAll()); return true; },
-    clearCutoff(awardId) { client.from("awards").update({ cutoff_at: null }).eq("id", awardId).then(() => fetchAll()); return true; },
 
     // Lock = snapshot winner
     lockAward(awardId) { client.rpc("lock_award", { p_award_id: awardId }).then(({ error }) => { if (error) console.error(error); fetchAll(); }); return true; },
