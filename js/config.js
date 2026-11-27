@@ -9,7 +9,11 @@
 
 const SAA_CONFIG = {
   LAN_IP: "192.168.11.149",
-  LAN_PORT: 3005
+  LAN_PORT: 3005,
+
+  // Supabase cloud (fills in when anon key is provided)
+  SUPABASE_URL: "https://nqstwgixaiyyquhsmmuc.supabase.co",
+  SUPABASE_KEY: "" // ← paste anon/publishable key here, then push to go live
 };
 
 function saaVoteBase() {

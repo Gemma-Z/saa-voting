@@ -1,6 +1,6 @@
 -- ============================================================
--- 2026 SAA Glory Moment · Supabase schema
--- Run this in Supabase: SQL Editor → New query → paste → Run
+-- 2026 SAA Glory Moment · Supabase schema (IDEMPOTENT — safe to re-run)
+-- Run in Supabase: SQL Editor → New query → paste → Run
 -- ============================================================
 
 -- Awards
@@ -10,7 +10,7 @@ create table if not exists awards (
   pos int default 0
 );
 
--- Candidates (each belongs to one award; votes counter denormalised for speed)
+-- Candidates (votes counter denormalised for fast reads)
 create table if not exists candidates (
   id text primary key,
   award_id text references awards(id) on delete cascade,
@@ -28,30 +28,64 @@ create table if not exists votes (
 );
 create index if not exists idx_votes_award_voter on votes(award_id, voter);
 
--- Row Level Security: open to anon for demo ( tighten before going public )
+-- Row Level Security: open to anon for demo (tighten before going public)
 alter table awards enable row level security;
 alter table candidates enable row level security;
 alter table votes enable row level security;
 
+drop policy if exists "awards read"   on awards;
+drop policy if exists "awards write"  on awards;
+drop policy if exists "awards update" on awards;
+drop policy if exists "awards delete" on awards;
 create policy "awards read"   on awards for select using (true);
 create policy "awards write"  on awards for insert with check (true);
 create policy "awards update" on awards for update using (true);
 create policy "awards delete" on awards for delete using (true);
 
-create policy "cand read"     on candidates for select using (true);
-create policy "cand write"    on candidates for insert with check (true);
-create policy "cand update"   on candidates for update using (true);
-create policy "cand delete"   on candidates for delete using (true);
+drop policy if exists "cand read"   on candidates;
+drop policy if exists "cand write"  on candidates;
+drop policy if exists "cand update" on candidates;
+drop policy if exists "cand delete" on candidates;
+create policy "cand read"   on candidates for select using (true);
+create policy "cand write"  on candidates for insert with check (true);
+create policy "cand update" on candidates for update using (true);
+create policy "cand delete" on candidates for delete using (true);
 
+drop policy if exists "votes read"  on votes;
+drop policy if exists "votes write" on votes;
+drop policy if exists "votes delete" on votes;
 create policy "votes read"    on votes for select using (true);
 create policy "votes write"   on votes for insert with check (true);
+create policy "votes delete"  on votes for delete using (true);
 
--- Enable real-time on candidates (so the big screen refreshes instantly)
-alter publication supabase_realtime add table candidates;
+-- Real-time on candidates/awards (big screen refreshes instantly)
+do $$ begin
+  alter publication supabase_realtime add table candidates;
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter publication supabase_realtime add table awards;
+exception when duplicate_object then null; end $$;
+
+-- Atomic vote RPC: rejects duplicates, inserts vote, increments counter
+create or replace function vote_for(p_award_id text, p_candidate_id text, p_voter text)
+returns void
+language plpgsql
+security definer
+as $$
+begin
+  if exists (select 1 from votes where award_id = p_award_id and voter = p_voter) then
+    raise exception 'ALREADY_VOTED';
+  end if;
+  insert into votes (award_id, candidate_id, voter) values (p_award_id, p_candidate_id, p_voter);
+  update candidates set votes = votes + 1 where id = p_candidate_id;
+end;
+$$;
+
+grant execute on function vote_for(text, text, text) to anon, authenticated;
 
 -- ============================================================
 -- Seed: 9 awards + sample candidates (votes = 0, clean for live use)
--- Edit names / add candidates later in admin.html
+-- Edit names / bulk-import real candidates later in admin.html
 -- ============================================================
 insert into awards (id, name, pos) values
   ('new-management-welcome','New Management Welcome Award',1),

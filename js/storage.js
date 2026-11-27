@@ -4,7 +4,7 @@
 // later — the public API stays the same.
 // ============================================================
 
-const SAAStore = (function () {
+var SAAStore = (function () {
   const KEY = "saa_voting_data_v1";
   const VOTED_KEY = "saa_voted_awards_v1"; // which awards this device voted
 

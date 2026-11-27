@@ -139,7 +139,12 @@
       const award = awards[current];
       if (!award || !award.candidates.length) return;
       const cand = award.candidates[Math.floor(Math.random() * award.candidates.length)];
-      SAAStore.vote(award.id, cand.id, "demo-voter");
+      if (typeof SAA_CONFIG !== "undefined" && SAA_CONFIG.SUPABASE_URL && SAA_CONFIG.SUPABASE_KEY) {
+        // cloud mode: visual-only bump — never write demo votes to the real DB
+        cand.votes = (cand.votes || 0) + 1;
+      } else {
+        SAAStore.vote(award.id, cand.id, "demo-voter");
+      }
       showAward(current);
     }, 2800);
   }
