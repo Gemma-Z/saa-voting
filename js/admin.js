@@ -176,6 +176,8 @@
   function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
   function escapeAttr(s) { return escapeHtml(s); }
 
-  window.addEventListener("saa:datachange", render);
+  let renderTimer = null;
+  function debouncedRender() { clearTimeout(renderTimer); renderTimer = setTimeout(render, 120); }
+  window.addEventListener("saa:datachange", debouncedRender);
   render();
 })();

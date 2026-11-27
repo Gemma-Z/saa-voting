@@ -141,7 +141,8 @@
     if (e.key === "f" || e.key === "F") { if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {}); }
   });
 
-  window.addEventListener("saa:datachange", () => showAward(current));
+  let renderTimer = null;
+  window.addEventListener("saa:datachange", () => { clearTimeout(renderTimer); renderTimer = setTimeout(() => showAward(current), 120); });
 
   buildChart();
   showAward(0);

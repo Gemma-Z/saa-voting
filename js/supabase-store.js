@@ -61,10 +61,12 @@
     dispatch();
   }
 
+  let rtTimer = null;
+  const rtDebounced = () => { clearTimeout(rtTimer); rtTimer = setTimeout(fetchAll, 150); };
   client.channel("saa-live")
-    .on("postgres_changes", { event: "*", schema: "public", table: "candidates" }, () => fetchAll())
-    .on("postgres_changes", { event: "*", schema: "public", table: "awards" }, () => fetchAll())
-    .on("postgres_changes", { event: "*", schema: "public", table: "winners" }, () => fetchAll())
+    .on("postgres_changes", { event: "*", schema: "public", table: "candidates" }, rtDebounced)
+    .on("postgres_changes", { event: "*", schema: "public", table: "awards" }, rtDebounced)
+    .on("postgres_changes", { event: "*", schema: "public", table: "winners" }, rtDebounced)
     .subscribe();
 
   fetchAll(); fetchVoted();
