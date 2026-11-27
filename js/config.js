@@ -13,7 +13,7 @@ const SAA_CONFIG = {
 
   // Supabase cloud (fills in when anon key is provided)
   SUPABASE_URL: "https://nqstwgixaiyyquhsmmuc.supabase.co",
-  SUPABASE_KEY: "" // ← paste anon/publishable key here, then push to go live
+  SUPABASE_KEY: "sb_publishable_t3yeM1bOtAZ2jF2ZNl9lAg_otRowaVT"
 };
 
 function saaVoteBase() {
