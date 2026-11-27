@@ -39,6 +39,7 @@
     <button id="submit" class="btn" style="width:auto;padding:13px 26px" disabled>Submit Vote</button>
   </div></div>
   <div id="toast"></div>
+  <div style="text-align:center;font-size:10px;color:var(--dim);opacity:.45;margin-top:30px;letter-spacing:1px">SAA VOTING · v4-native</div>
 
 <script>
 (function () {
@@ -105,15 +106,22 @@
     }
   }
 
-  function load() {
+  // secondary requests (winner / my-vote) must never block the candidate list
+  function safeGet(path) { return q(path)["catch"](function () { return { ok: true, data: [] }; }); }
+
+  function load(retries) {
+    retries = retries || 0;
     if (!AWARD) { box.innerHTML = '<div class="card" style="padding:36px;color:var(--dim)">Please scan the QR code for an award.</div>'; return; }
     sub.textContent = "Loading live data…";
     var a = "/rest/v1/awards?select=id,name&id=eq." + encodeURIComponent(AWARD);
     var c = "/rest/v1/candidates?select=id,name,votes&award_id=eq." + encodeURIComponent(AWARD) + "&order=id.asc";
     var w = "/rest/v1/winners?select=candidate_name,votes&award_id=eq." + encodeURIComponent(AWARD);
     var v = "/rest/v1/votes?select=id&award_id=eq." + encodeURIComponent(AWARD) + "&voter=eq." + encodeURIComponent(voter());
-    Promise.all([q(a), q(c), q(w), q(v)]).then(function (r) {
+    // Retry silently on flaky mobile networks — no scary error popup on a transient blip
+    function retry() { if (retries < 3) { setTimeout(function () { load(retries + 1); }, 700); return true; } return false; }
+    Promise.all([q(a), q(c), safeGet(w), safeGet(v)]).then(function (r) {
       if (!r[0].ok || !r[1].ok || !r[0].data || !r[1].data) {
+        if (retry()) return;
         var msg = (r[0].data && r[0].data.message) || (r[1].data && r[1].data.message) || "request failed";
         sub.textContent = "Connection issue";
         errorPage("Could not load candidates", msg);
@@ -125,8 +133,11 @@
       candidates = r[1].data || [];
       winner = (r[2].data && r[2].data[0]) || null;
       voted = !!(r[3].data && r[3].data.length);
+      toast.style.transform = "translateX(-50%) translateY(-120px)"; // clear any stale error toast
+      sub.textContent = "";
       render();
     })["catch"](function (e) {
+      if (retry()) return;
       sub.textContent = "Connection issue";
       errorPage("Could not load candidates", String((e && e.message) || "network error"));
     });
