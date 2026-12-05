@@ -98,7 +98,7 @@ var SAAStore = (function () {
     const data = load();
     const award = data.awards.find((a) => a.id === awardId);
     if (!award) return false;
-    if (award.candidates.length >= 32) return false; // max 32
+    if (award.candidates.length >= 40) return false; // max 40
     const id = award.id + "-" + Date.now().toString(36);
     award.candidates.push({ id, name, votes: 0 });
     save(data);
