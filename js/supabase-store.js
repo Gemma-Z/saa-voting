@@ -117,7 +117,7 @@
 
     addCandidate(awardId, name, seq) {
       const award = this.getAward(awardId);
-      if (award && award.candidates.length >= 32) return false;
+      if (award && award.candidates.length >= 40) return false;
       // id encodes paste order: same batch prefix + 000,001,002… keeps the list in pasted order
       const id = awardId + "-b" + Date.now().toString(36) + "-" + String(seq || 0).padStart(3, "0");
       client.from("candidates").insert({ id, award_id: awardId, name, votes: 0 })
