@@ -72,7 +72,7 @@
           <a href="${voteUrl}" target="_blank" class="btn btn-ghost btn-sm">📱 Vote page</a>
         </div>
 
-        <div style="font-size:12px; color:var(--text-dim); letter-spacing:1px; margin-bottom:8px;">CANDIDATES (${award.candidates.length}/32)</div>
+        <div style="font-size:12px; color:var(--text-dim); letter-spacing:1px; margin-bottom:8px;">CANDIDATES (${award.candidates.length}/40)</div>
         <div class="cand-list" data-award-id="${award.id}"></div>
 
         <div style="display:flex; gap:8px; margin-top:12px;">
@@ -144,7 +144,7 @@
       const inp = document.querySelector('.new-cand-name[data-award-id="' + id + '"]');
       const name = inp.value.trim();
       if (!name) return showToast("⚠ Enter a name", true);
-      if (!SAAStore.addCandidate(id, name)) return showToast("⚠ Max 32 candidates", true);
+      if (!SAAStore.addCandidate(id, name)) return showToast("⚠ Max 40 candidates", true);
       inp.value = ""; showToast("✓ Candidate added");
     }));
     document.querySelectorAll(".save-cand-btn").forEach((b) => b.addEventListener("click", () => {
